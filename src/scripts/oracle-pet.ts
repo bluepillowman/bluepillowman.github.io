@@ -6,8 +6,10 @@ interface PetActor {
 	el: HTMLElement;
 	canvas: HTMLCanvasElement;
 	ctx: CanvasRenderingContext2D;
-	width: number;
-	height: number;
+	frameSize: number;
+	displayWidth: number;
+	displayHeight: number;
+	sheet: HTMLImageElement | null;
 	x: number;
 	y: number;
 	vx: number;
@@ -29,179 +31,16 @@ interface PetActor {
 	pointerVy: number;
 }
 
-const PALETTE: Record<string, string> = {
-	h: "#ff7838",
-	H: "#ffb07c",
-	d: "#d94e1f",
-	w: "#f8fafc",
-	r: "#fb7185",
-	R: "#f43f5e",
-	g: "#34d399",
-	G: "#6ee7b7",
-	l: "#a3e635",
-	k: "#1e293b",
-	m: "#475569",
-	s: "#ffe0bd",
-	B: "#fda4af",
-	a: "#ffffff",
-	c: "#658640",
-	C: "#4a652c",
-	b: "#273449",
-	o: "#111927",
-	O: "#24354f",
-	p: "#58769e",
-};
-
-const NAVI_CHIBI_BASE = [
-	"...........HH...........",
-	"..........HH............",
-	".......hhhhhhhh.........",
-	".....hhHHHHHHHHhh.......",
-	"....hhHHHHHHHHHHhh......",
-	"...whhHHHHHHHHHHhhw.....",
-	"..rrhhssHHHHHHsshhgg....",
-	"..rwhmssmmssmmssmhwr....",
-	"..rwhmaKsmssmaKsmhwr....",
-	"..wwhmsGksmmsGksmhww....",
-	"...whsBBssssssBBshw.....",
-	"....dhsssssssssshd......",
-	"....dhddwwwwwddhd.......",
-	"....dhhdccccccdhhd......",
-	"...shhhcCCCCCCchhhs.....",
-	"...dhh.cCCCCCCc.hhd.....",
-	"...d...cccccccc...d.....",
-	".......bb....bb.........",
-	"......bbb....bbb........",
+const HEART_PIXELS = [
+	".rr.rr.",
+	"rRRrRRr",
+	"rRRRRRr",
+	".rRRRr.",
+	"..rRr..",
+	"...r...",
 ];
 
-const NAVI_CHIBI_WALK_A = [
-	"...........HH...........",
-	"..........HH............",
-	".......hhhhhhhh.........",
-	".....hhHHHHHHHHhh.......",
-	"....hhHHHHHHHHHHhh......",
-	"...whhHHHHHHHHHHhhw.....",
-	"..rrhhssHHHHHHsshhgg....",
-	"..rwhmssmmssmmssmhwr....",
-	"..rwhmaKsmssmaKsmhwr....",
-	"..wwhmsGksmmsGksmhww....",
-	"...whsBBssssssBBshw.....",
-	"....dhsssssssssshd......",
-	"....dhddwwwwwddhd.......",
-	"...shhhdccccccdhhhs.....",
-	"....dhhcCCCCCCchhd......",
-	"....d..cccccccc..d......",
-	"......bb......bb........",
-	".....bbb......bbb.......",
-	"........................",
-];
-
-const NAVI_CHIBI_WALK_B = [
-	"...........HH...........",
-	"..........HH............",
-	".......hhhhhhhh.........",
-	".....hhHHHHHHHHhh.......",
-	"....hhHHHHHHHHHHhh......",
-	"...whhHHHHHHHHHHhhw.....",
-	"..rrhhssHHHHHHsshhgg....",
-	"..rwhmssmmssmmssmhwr....",
-	"..rwhmaKsmssmaKsmhwr....",
-	"..wwhmsGksmmsGksmhww....",
-	"...whsBBssssssBBshw.....",
-	"....dhsssssssssshd......",
-	"....dhddwwwwwddhd.......",
-	"....dhhdccccccdhhd......",
-	"...shhhcCCCCCCchhhs.....",
-	"....d..cccccccc..d......",
-	"........bbbbbb..........",
-	".......bbb..bbb.........",
-	"........................",
-];
-
-const NAVI_CHIBI_HACK = [
-	"........................",
-	"...........HH...........",
-	"..........HH............",
-	".......hhhhhhhh.........",
-	".....hhHHHHHHHHhh.......",
-	"....hhHHHHHHHHHHhh......",
-	"...whhHHHHHHHHHHhhw.....",
-	"..rrhhssHHHHHHsshhgg....",
-	"..rwhmssmmssmmssmhwr....",
-	"..rwhmaGsmssmaGsmhwr....",
-	"..wwhmsGksmmsGksmhww....",
-	"...whsBBssssssBBshw.....",
-	"....dhsssssssssshd...g..",
-	"....dhddwwwwwddhd...GGG.",
-	"....dhhdccccccdhhss.g.g.",
-	"....dhhcCCCCCCcss.lgggg.",
-	".....d.cccccccc.gggggg..",
-	"......bbb....bbb........",
-	"........................",
-];
-
-const NAVI_CHIBI_SLEEP = [
-	"........................",
-	"........................",
-	"...........HH...........",
-	"..........HH............",
-	".......hhhhhhhh.........",
-	".....hhHHHHHHHHhh.......",
-	"....hhHHHHHHHHHHhh......",
-	"...whhHHHHHHHHHHhhw.....",
-	"..rrhhssHHHHHHsshhgg....",
-	"..rwhmssmmssmmssmhwr....",
-	"..rwhmkksmssmkksmhwr....",
-	"..wwhmssssssssssmhww....",
-	"...whsBBssssssBBshw.....",
-	"....dhsssssssssshd......",
-	"....dhddwwwwwddhd.......",
-	"....dhhccccccccchhd.....",
-	".....ddbbbbbbbbbdd......",
-	"........................",
-	"........................",
-];
-
-const NAVI_CHIBI_AIR = [
-	"...........HH...........",
-	"..........HH............",
-	"..s....hhhhhhhh....s....",
-	"..hh.hhHHHHHHHHhh.hh....",
-	"...hhhhHHHHHHHHhhhh.....",
-	"...whhHHHHHHHHHHhhw.....",
-	"..rrhhssHHHHHHsshhgg....",
-	"..rwhmssmmssmmssmhwr....",
-	"..rwhmkGsmssmkGsmhwr....",
-	"..wwhmsaKsmmmsaKmhww....",
-	"...whsBBssssssBBshw.....",
-	"....dhsssssssssshd......",
-	"....dhddwwwwwddhd.......",
-	"....hh.dccccccd.hh......",
-	".......cCCCCCCc.........",
-	"......bb......bb........",
-	"........................",
-	"........................",
-	"........................",
-];
-
-const POD_CUTE_GRID = [
-	".....pppppppp.....",
-	"...ppOOOOOOOOpp...",
-	"..pOOooooooooOOp..",
-	".pOoggggggggggoOp.",
-	"pOogoooooooooooOOp",
-	"pOookaaGooGaaakOOp",
-	"pOookaGGooGGaakOOp",
-	"pOookGooooooGkkOOp",
-	"pOooooBBooBBoooOOp",
-	".pOOolllllllloOOp.",
-	"..ppOOOOOOOOOOpp..",
-	"....pppppppppp....",
-	"......g....g......",
-	".......G..G.......",
-];
-
-const HEART_GRID = ["r.r", "rRr", ".r."];
+const Z_PIXELS = ["zzzz", "..z.", ".z..", "zzzz"];
 
 const LINES = [
 	"Oracle 导航上线，支援就交给我吧！",
@@ -213,6 +52,16 @@ const LINES = [
 ];
 
 const STORAGE_REST_KEY = "bluedream-oracle-rest";
+
+function loadSprite(src: string): Promise<HTMLImageElement> {
+	return new Promise((resolve, reject) => {
+		const img = new Image();
+		img.decoding = "async";
+		img.onload = () => resolve(img);
+		img.onerror = () => reject(new Error(`Failed to load sprite: ${src}`));
+		img.src = src;
+	});
+}
 
 class BlogOraclePet extends HTMLElement {
 	private stage?: HTMLElement;
@@ -264,8 +113,11 @@ class BlogOraclePet extends HTMLElement {
 			return;
 		}
 
+		const isMobile = window.innerWidth <= 640;
+		const naviDisplay = isMobile ? 68 : 80;
+		const podDisplay = isMobile ? 50 : 58;
 		const width = window.innerWidth;
-		const startX = Math.max(84, Math.min(width - 170, width * 0.16));
+		const startX = Math.max(84, Math.min(width - 180, width * 0.16));
 
 		this.actors = {
 			navi: {
@@ -273,8 +125,10 @@ class BlogOraclePet extends HTMLElement {
 				el: naviEl,
 				canvas: naviCanvas,
 				ctx: naviCtx,
-				width: 72,
-				height: 72,
+				frameSize: 64,
+				displayWidth: naviDisplay,
+				displayHeight: naviDisplay,
+				sheet: null,
 				x: startX,
 				y: 0,
 				vx: 24,
@@ -300,9 +154,11 @@ class BlogOraclePet extends HTMLElement {
 				el: podEl,
 				canvas: podCanvas,
 				ctx: podCtx,
-				width: 60,
-				height: 52,
-				x: Math.min(width - 96, startX + 74),
+				frameSize: 48,
+				displayWidth: podDisplay,
+				displayHeight: podDisplay,
+				sheet: null,
+				x: Math.min(width - 96, startX + 82),
 				y: 0,
 				vx: -16,
 				vy: 0,
@@ -331,7 +187,10 @@ class BlogOraclePet extends HTMLElement {
 		this.bindActor(this.actors.pod, signal);
 
 		this.toggleBtn?.addEventListener("click", this.toggleRest, { signal });
-		window.addEventListener("resize", this.clampAll, { passive: true, signal });
+		window.addEventListener("resize", this.handleResize, {
+			passive: true,
+			signal,
+		});
 		document.addEventListener("copy", this.handleCopy, { signal });
 		document.addEventListener("swup:page:view", this.handlePageChange, {
 			signal,
@@ -343,9 +202,21 @@ class BlogOraclePet extends HTMLElement {
 
 		this.resting = localStorage.getItem(STORAGE_REST_KEY) === "1";
 		this.applyRestState();
-		this.drawAll();
 		this.renderPositions();
-		this.syncPlayback();
+
+		const naviSrc = this.dataset.naviSrc ?? "/pets/navi-sheet.png";
+		const podSrc = this.dataset.podSrc ?? "/pets/pod-sheet.png";
+		void Promise.all([loadSprite(naviSrc), loadSprite(podSrc)])
+			.then(([naviImg, podImg]) => {
+				if (!this.actors || signal.aborted) return;
+				this.actors.navi.sheet = naviImg;
+				this.actors.pod.sheet = podImg;
+				this.drawAll();
+				this.syncPlayback();
+			})
+			.catch((error: unknown) => {
+				console.error("Failed to load Oracle pet sprites", error);
+			});
 	}
 
 	disconnectedCallback() {
@@ -398,7 +269,7 @@ class BlogOraclePet extends HTMLElement {
 				if (Math.hypot(dx, dy) > 2) actor.dragMoved = true;
 
 				const targetX = event.clientX - actor.dragOffsetX;
-				const floorTop = window.innerHeight - actor.height - 10;
+				const floorTop = window.innerHeight - actor.displayHeight - 10;
 				const targetY = Math.min(
 					0,
 					event.clientY - actor.dragOffsetY - floorTop,
@@ -407,8 +278,8 @@ class BlogOraclePet extends HTMLElement {
 				actor.pointerVx = Math.max(-420, Math.min(420, dx * 26));
 				actor.pointerVy = Math.max(-420, Math.min(420, dy * 26));
 				if (Math.abs(dx) > 1.5) actor.facing = dx > 0 ? 1 : -1;
-				actor.x = this.clampX(targetX, actor.width);
-				actor.y = Math.max(-(window.innerHeight - 110), targetY);
+				actor.x = this.clampX(targetX, actor.displayWidth);
+				actor.y = Math.max(-(window.innerHeight - 120), targetY);
 				actor.lastPointerX = event.clientX;
 				actor.lastPointerY = event.clientY;
 				this.renderPositions();
@@ -441,25 +312,31 @@ class BlogOraclePet extends HTMLElement {
 		actor.el.addEventListener("pointercancel", release, { signal });
 	}
 
+	private stackHeightFor(base: PetActor): number {
+		return base.kind === "pod"
+			? Math.round(base.displayHeight * 0.68)
+			: Math.round(base.displayHeight * 0.78);
+	}
+
 	private tryStack(actor: PetActor): boolean {
 		if (!this.actors) return false;
 		const baseKind: PetKind = actor.kind === "navi" ? "pod" : "navi";
 		const base = this.actors[baseKind];
 		if (base.dragging) return false;
 
-		const actorCenter = actor.x + actor.width / 2;
-		const baseCenter = base.x + base.width / 2;
-		const stackHeight = base.height - 14;
-		const nearX = Math.abs(actorCenter - baseCenter) < 40;
+		const actorCenter = actor.x + actor.displayWidth / 2;
+		const baseCenter = base.x + base.displayWidth / 2;
+		const stackHeight = this.stackHeightFor(base);
+		const nearX = Math.abs(actorCenter - baseCenter) < 42;
 		const aboveBase =
-			actor.y <= base.y - 10 && actor.y >= base.y - stackHeight - 44;
+			actor.y <= base.y - 8 && actor.y >= base.y - stackHeight - 48;
 
 		if (!nearX || !aboveBase) return false;
 
 		actor.carrier = baseKind;
 		actor.vx = 0;
 		actor.vy = 0;
-		actor.x = baseCenter - actor.width / 2;
+		actor.x = baseCenter - actor.displayWidth / 2;
 		actor.y = base.y - stackHeight;
 		actor.state = "idle";
 		actor.stateTimer = 4;
@@ -478,7 +355,7 @@ class BlogOraclePet extends HTMLElement {
 
 	private handleTap(actor: PetActor) {
 		this.idleSeconds = 0;
-		this.happyTimer = 1.5;
+		this.happyTimer = 1.6;
 		const now = performance.now();
 		this.clickTimes = this.clickTimes.filter((t) => now - t < 1800);
 		this.clickTimes.push(now);
@@ -575,10 +452,15 @@ class BlogOraclePet extends HTMLElement {
 		return Math.max(minX, Math.min(maxX, x));
 	}
 
-	private clampAll = () => {
+	private handleResize = () => {
 		if (!this.actors) return;
+		const isMobile = window.innerWidth <= 640;
+		this.actors.navi.displayWidth = isMobile ? 68 : 80;
+		this.actors.navi.displayHeight = isMobile ? 68 : 80;
+		this.actors.pod.displayWidth = isMobile ? 50 : 58;
+		this.actors.pod.displayHeight = isMobile ? 50 : 58;
 		for (const actor of Object.values(this.actors)) {
-			actor.x = this.clampX(actor.x, actor.width);
+			actor.x = this.clampX(actor.x, actor.displayWidth);
 		}
 		this.renderPositions();
 	};
@@ -612,7 +494,7 @@ class BlogOraclePet extends HTMLElement {
 		const list: PetActor[] = [this.actors.pod, this.actors.navi];
 
 		for (const actor of list) {
-			actor.animPhase += dt * (actor.state === "hack" ? 6 : 4);
+			actor.animPhase += dt * (actor.state === "hack" ? 5.2 : 3.8);
 			actor.scaleX += (1 - actor.scaleX) * Math.min(1, dt * 12);
 			actor.scaleY += (1 - actor.scaleY) * Math.min(1, dt * 12);
 
@@ -620,8 +502,8 @@ class BlogOraclePet extends HTMLElement {
 
 			if (actor.carrier) {
 				const base = this.actors[actor.carrier];
-				actor.x = base.x + (base.width - actor.width) / 2;
-				actor.y = base.y - (base.height - 14);
+				actor.x = base.x + (base.displayWidth - actor.displayWidth) / 2;
+				actor.y = base.y - this.stackHeightFor(base);
 				actor.facing = base.facing;
 				actor.state = "idle";
 				continue;
@@ -629,7 +511,7 @@ class BlogOraclePet extends HTMLElement {
 
 			if (actor.y < 0 || actor.vy < 0) {
 				actor.vy += 680 * dt;
-				actor.x = this.clampX(actor.x + actor.vx * dt, actor.width);
+				actor.x = this.clampX(actor.x + actor.vx * dt, actor.displayWidth);
 				actor.y += actor.vy * dt;
 				actor.state = "air";
 
@@ -670,7 +552,7 @@ class BlogOraclePet extends HTMLElement {
 			actor.stateTimer -= dt;
 			if (actor.state === "walk") {
 				const nextX = actor.x + actor.vx * dt;
-				const clamped = this.clampX(nextX, actor.width);
+				const clamped = this.clampX(nextX, actor.displayWidth);
 				if (clamped !== nextX) {
 					actor.vx = -actor.vx;
 					actor.facing = actor.vx >= 0 ? 1 : -1;
@@ -731,73 +613,67 @@ class BlogOraclePet extends HTMLElement {
 	}
 
 	private drawNavi(actor: PetActor) {
-		const { ctx, width, height, state, animPhase, facing } = actor;
-		ctx.clearRect(0, 0, width, height);
+		const { ctx, frameSize, state, animPhase, facing, sheet } = actor;
+		if (!sheet) return;
+		ctx.clearRect(0, 0, frameSize, frameSize);
 		ctx.imageSmoothingEnabled = false;
 
-		let grid = NAVI_CHIBI_BASE;
-		if (state === "air") grid = NAVI_CHIBI_AIR;
-		else if (state === "sleep") grid = NAVI_CHIBI_SLEEP;
-		else if (state === "hack") grid = NAVI_CHIBI_HACK;
-		else if (state === "walk") {
-			grid =
-				Math.floor(animPhase) % 2 === 0 ? NAVI_CHIBI_WALK_A : NAVI_CHIBI_WALK_B;
+		let frameIndex = 0;
+		if (state === "hack") {
+			frameIndex = Math.floor(animPhase) % 2 === 0 ? 4 : 5;
+		} else if (state === "sleep") {
+			frameIndex = 4;
+		} else if (state === "walk" || state === "air") {
+			frameIndex = Math.floor(animPhase) % 2 === 0 ? 2 : 3;
+		} else {
+			frameIndex = Math.sin(animPhase * 1.4) > 0.4 ? 1 : 0;
 		}
-
-		const bob = state === "idle" && Math.sin(animPhase * 1.6) > 0.65 ? -1 : 0;
-		const px = 3;
-		const offsetY = 12 + bob;
 
 		ctx.save();
 		if (facing === -1) {
-			ctx.translate(width, 0);
+			ctx.translate(frameSize, 0);
 			ctx.scale(-1, 1);
 		}
-		drawMatrix(ctx, grid, 0, offsetY, px);
-
-		const isBlinking =
-			state !== "sleep" && Math.floor(animPhase * 2.2) % 14 === 0;
-		if (this.happyTimer > 0 || isBlinking) {
-			ctx.fillStyle = "#1e293b";
-			ctx.fillRect(6 * px, offsetY + 9 * px, 2 * px, px);
-			ctx.fillRect(14 * px, offsetY + 9 * px, 2 * px, px);
-			ctx.fillStyle = "#ffe0bd";
-			ctx.fillRect(6 * px, offsetY + 8 * px, 2 * px, px);
-			ctx.fillRect(14 * px, offsetY + 8 * px, 2 * px, px);
-		}
+		ctx.drawImage(
+			sheet,
+			frameIndex * frameSize,
+			0,
+			frameSize,
+			frameSize,
+			0,
+			0,
+			frameSize,
+			frameSize,
+		);
+		ctx.restore();
 
 		if (this.happyTimer > 0) {
-			const floatHeart = Math.round(Math.sin(this.happyTimer * 5) * 2);
-			drawMatrix(ctx, HEART_GRID, 16 * px, Math.max(0, 2 + floatHeart), px);
-		} else if (state === "hack" && Math.floor(animPhase * 1.6) % 2 === 0) {
-			ctx.fillStyle = "#6ee7b7";
-			ctx.fillRect(19 * px, offsetY + 10 * px, px, px);
-			ctx.fillRect(21 * px, offsetY + 8 * px, px, px);
+			const bounce = Math.round(Math.sin(this.happyTimer * 6) * 2);
+			drawMiniPixels(ctx, HEART_PIXELS, 48, 3 + bounce);
 		} else if (state === "sleep") {
-			ctx.fillStyle = "#7dd3fc";
-			const zShift = Math.floor(animPhase) % 3;
-			ctx.fillRect(17 * px, offsetY + (2 - zShift) * px, px * 2, px);
+			const drift = Math.floor(animPhase) % 3;
+			drawMiniPixels(ctx, Z_PIXELS, 50, 7 - drift * 2);
 		}
-		ctx.restore();
 	}
 
 	private drawPod(actor: PetActor) {
-		const { ctx, width, height, animPhase, state } = actor;
-		ctx.clearRect(0, 0, width, height);
+		const { ctx, frameSize, animPhase, state, sheet } = actor;
+		if (!sheet) return;
+		ctx.clearRect(0, 0, frameSize, frameSize);
 		ctx.imageSmoothingEnabled = false;
 
-		const floatY =
-			state === "air" ? 0 : Math.round(Math.sin(animPhase * 1.6) * 2.5);
-		const px = 3;
-		drawMatrix(ctx, POD_CUTE_GRID, 3, 6 + floatY, px);
-
-		if (Math.floor(animPhase * 2) % 9 === 0) {
-			ctx.fillStyle = "#111927";
-			ctx.fillRect(3 + 5 * px, 6 + floatY + 5 * px, 8 * px, 2 * px);
-			ctx.fillStyle = "#a3e635";
-			ctx.fillRect(3 + 5 * px, 6 + floatY + 6 * px, 2 * px, px);
-			ctx.fillRect(3 + 11 * px, 6 + floatY + 6 * px, 2 * px, px);
-		}
+		const frameIndex = state !== "air" && Math.sin(animPhase * 1.8) > 0 ? 1 : 0;
+		ctx.drawImage(
+			sheet,
+			frameIndex * frameSize,
+			0,
+			frameSize,
+			frameSize,
+			0,
+			0,
+			frameSize,
+			frameSize,
+		);
 	}
 
 	private renderPositions() {
@@ -811,30 +687,32 @@ class BlogOraclePet extends HTMLElement {
 	private positionHud() {
 		if (!this.hud || this.hud.hidden || !this.actors) return;
 		const actor = this.actors[this.hudTarget];
-		const centerX = actor.x + actor.width / 2;
+		const centerX = actor.x + actor.displayWidth / 2;
 		const safeX = Math.max(120, Math.min(window.innerWidth - 120, centerX));
-		const bottomOffset = Math.max(82, actor.height - actor.y + 18);
+		const bottomOffset = Math.max(88, actor.displayHeight - actor.y + 18);
 		this.hud.style.left = `${Math.round(safeX)}px`;
 		this.hud.style.bottom = `${Math.round(bottomOffset)}px`;
 	}
 }
 
-function drawMatrix(
+function drawMiniPixels(
 	ctx: CanvasRenderingContext2D,
 	grid: string[],
 	startX: number,
 	startY: number,
-	px: number,
 ) {
+	const colors: Record<string, string> = {
+		r: "#fb7185",
+		R: "#ffe4e6",
+		z: "#7dd3fc",
+	};
 	for (let r = 0; r < grid.length; r++) {
 		const row = grid[r];
 		for (let c = 0; c < row.length; c++) {
-			const ch = row[c];
-			if (ch === ".") continue;
-			const color = PALETTE[ch] ?? (ch === "K" ? "#0f172a" : undefined);
+			const color = colors[row[c]];
 			if (!color) continue;
 			ctx.fillStyle = color;
-			ctx.fillRect(startX + c * px, startY + r * px, px, px);
+			ctx.fillRect(startX + c * 2, startY + r * 2, 2, 2);
 		}
 	}
 }

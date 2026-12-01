@@ -34,9 +34,9 @@
 
 .blog-intro .fx-contour {
     display: block;
-    width: clamp(240px, 34vw, 420px);
+    width: min(clamp(300px, 52vw, 620px), calc(100vw - 2.4rem));
     height: auto;
-    margin-left: -2.2%;
+    margin-left: -3.2%;
 }
 
 /* Article cards and navigation */

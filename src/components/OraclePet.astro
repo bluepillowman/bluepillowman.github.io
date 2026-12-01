@@ -1,26 +1,35 @@
-<blog-oracle-pet class="oracle-root" data-pagefind-ignore>
+---
+import { url } from "../utils/url-utils";
+---
+
+<blog-oracle-pet
+	class="oracle-root"
+	data-pagefind-ignore
+	data-navi-src={url("/pets/navi-sheet.png")}
+	data-pod-src={url("/pets/pod-sheet.png")}
+>
 	<div class="oracle-stage" data-oracle-stage>
 		<div class="oracle-hud liquid-card" data-oracle-hud hidden role="status" aria-live="polite">
 			<span class="oracle-dot" aria-hidden="true"></span>
 			<span data-oracle-text></span>
 		</div>
 		<div
-			class="oracle-actor"
+			class="oracle-actor oracle-pod"
 			data-actor="pod"
 			role="button"
 			tabindex="0"
 			aria-label="黑曜棱镜浮游机，可拖拽或点击互动"
 		>
-			<canvas width="60" height="52"></canvas>
+			<canvas width="48" height="48"></canvas>
 		</div>
 		<div
-			class="oracle-actor"
+			class="oracle-actor oracle-navi"
 			data-actor="navi"
 			role="button"
 			tabindex="0"
 			aria-label="Oracle 像素伙伴，可拖拽、叠叠乐或连击触发彩蛋"
 		>
-			<canvas width="72" height="72"></canvas>
+			<canvas width="64" height="64"></canvas>
 		</div>
 	</div>
 
@@ -77,6 +86,16 @@
 	.oracle-actor canvas {
 		display: block;
 		image-rendering: pixelated;
+	}
+
+	.oracle-navi canvas {
+		width: 80px;
+		height: 80px;
+	}
+
+	.oracle-pod canvas {
+		width: 58px;
+		height: 58px;
 	}
 
 	.oracle-stage.is-overdrive .oracle-actor {
@@ -149,9 +168,14 @@
 	}
 
 	@media (max-width: 640px) {
-		.oracle-actor canvas {
-			transform: scale(0.86);
-			transform-origin: center bottom;
+		.oracle-navi canvas {
+			width: 68px;
+			height: 68px;
+		}
+
+		.oracle-pod canvas {
+			width: 50px;
+			height: 50px;
 		}
 
 		.oracle-toggle {

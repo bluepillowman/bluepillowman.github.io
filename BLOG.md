@@ -27,7 +27,7 @@ corepack pnpm preview
 
 - **字体体系**：西文使用本地自托管的 `@fontsource-variable/space-grotesk` 与 `@fontsource-variable/plus-jakarta-sans`，中文按需加载 `LXGW WenKai Screen`（均为免费商用 SIL OFL 1.1 协议）；首页标题采用纯 CSS Wireframe 描边动画（`.fx-contour`）。
 - **品牌标志**：导航栏 Logo 与站内 Favicon 由 `src/components/BrandLogo.astro` 与 `public/favicon/icon.svg` 统一维护。
-- **粒子背景与桌宠**：全屏粒子由 `src/scripts/particles.ts` 绘制；底部 Q 版 Oracle 像素桌宠由 `src/components/OraclePet.astro` 与 `src/scripts/oracle-pet.ts` 实现，支持拖拽抛投、叠叠乐、复制代码反应、四连击极光彩蛋以及左下角休息开关。
+- **粒子背景与桌宠**：全屏粒子由 `src/scripts/particles.ts` 绘制；底部 `64×64` 高像素 Q 版 Oracle 像素桌宠由 `src/components/OraclePet.astro`、`src/scripts/oracle-pet.ts` 与 `public/pets/` 精灵表实现，支持拖拽抛投、叠叠乐、复制代码反应、四连击极光彩蛋以及左下角休息开关。
 
 ## 留言系统（Giscus）
 

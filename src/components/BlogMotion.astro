@@ -7,7 +7,6 @@ import { siteConfig } from "../config";
         <h1 id="blog-title">
             <svg class="fx-contour" viewBox="0 0 260 56" role="img" aria-label={siteConfig.title}><text x="50%" y="50%" dominant-baseline="central" text-anchor="middle">{siteConfig.title}</text></svg>
         </h1>
-        {siteConfig.subtitle && <p class="blog-subtitle">{siteConfig.subtitle}</p>}
     </section>
 )}
 <div class="reading-progress" data-reading-progress hidden aria-hidden="true"></div>
@@ -16,7 +15,7 @@ import { siteConfig } from "../config";
     .blog-intro {
         position: absolute;
         z-index: 20;
-        top: clamp(9.5rem, 21vh, 13rem);
+        top: clamp(10rem, 22vh, 13.5rem);
         left: 50%;
         width: min(calc(100% - 4rem), 70rem);
         translate: -50% 0;
@@ -33,17 +32,6 @@ import { siteConfig } from "../config";
         line-height: 1;
     }
 
-    .blog-subtitle {
-        margin: .7rem 0 0;
-        max-width: 34rem;
-        font-size: clamp(.98rem, 1.8vw, 1.25rem);
-        font-weight: 500;
-        line-height: 1.6;
-        letter-spacing: .03em;
-        color: rgb(224 242 254 / 0.86);
-        text-shadow: 0 2px 14px rgb(8 20 35 / 0.45);
-    }
-
     .reading-progress {
         position: fixed;
         z-index: 60;
@@ -57,29 +45,20 @@ import { siteConfig } from "../config";
 
     @media (max-width: 1023px) {
         .blog-intro {
-            top: clamp(7.8rem, 18vh, 10.5rem);
+            top: clamp(8rem, 19vh, 10.5rem);
             width: calc(100% - 2.2rem);
         }
     }
 
     @media (max-width: 600px) {
         .blog-intro {
-            top: clamp(7.2rem, 17vh, 9.5rem);
-        }
-
-        .blog-subtitle {
-            margin-top: .5rem;
-            font-size: .95rem;
+            top: clamp(8rem, 18vh, 10rem);
         }
     }
 
     @media (prefers-reduced-motion: no-preference) {
         .blog-intro h1 {
             animation: settle .78s cubic-bezier(.22, 1, .36, 1) both;
-        }
-
-        .blog-subtitle {
-            animation: settle .86s cubic-bezier(.22, 1, .36, 1) 80ms both;
         }
     }
 
