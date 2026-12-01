@@ -182,11 +182,19 @@ const MESSAGES = [
 		pointer-events: none;
 	}
 
-	.author-widget:hover .author-menu:not([open]) + .author-message-anchor,
+	.author-widget[data-bubble-open="1"] .author-menu:not([open]) + .author-message-anchor,
 	.author-menu:not([open]):has(.author-summary:focus-visible) + .author-message-anchor {
 		opacity: 1;
 		visibility: visible;
 		transform: none;
+	}
+
+	@media (hover: hover) {
+		.author-widget:hover .author-menu:not([open]) + .author-message-anchor {
+			opacity: 1;
+			visibility: visible;
+			transform: none;
+		}
 	}
 
 	.author-menu[open] + .author-message-anchor,
@@ -231,6 +239,7 @@ const MESSAGES = [
 
 		let lastIndex = -1;
 		let typeTimer = 0;
+		let lastPointerType = "";
 
 		const pickRandomMessage = (): string => {
 			if (!messages.length) return bubble.textContent || "";
@@ -253,11 +262,6 @@ const MESSAGES = [
 			stopTyping();
 			if (menu.open) return;
 			const text = pickRandomMessage();
-			if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-				bubble.textContent = text;
-				return;
-			}
-
 			const chars = Array.from(text);
 			if (!chars.length) {
 				bubble.textContent = "";
@@ -284,25 +288,65 @@ const MESSAGES = [
 			step();
 		};
 
-		widget.addEventListener("mouseenter", startTyping);
-		widget.addEventListener("mouseleave", stopTyping);
-		summary?.addEventListener("focus", () => {
-			if (!menu.open) startTyping();
+		widget.addEventListener("pointerdown", (event) => {
+			lastPointerType = event.pointerType;
 		});
-		summary?.addEventListener("blur", stopTyping);
+		widget.addEventListener("pointerenter", (event) => {
+			if (event.pointerType === "mouse" && !menu.open) startTyping();
+		});
+		widget.addEventListener("pointerleave", (event) => {
+			if (event.pointerType === "mouse" && widget.dataset.bubbleOpen !== "1") {
+				stopTyping();
+			}
+		});
+		summary?.addEventListener("click", (event) => {
+			const isTouch =
+				lastPointerType === "touch" ||
+				lastPointerType === "pen" ||
+				window.matchMedia("(hover: none)").matches;
+			if (!isTouch) return;
+			event.preventDefault();
+			menu.open = false;
+			widget.dataset.bubbleOpen = "1";
+			startTyping();
+		});
+		summary?.addEventListener("focus", () => {
+			if (!menu.open && summary.matches(":focus-visible")) startTyping();
+		});
+		summary?.addEventListener("blur", () => {
+			if (widget.dataset.bubbleOpen !== "1") stopTyping();
+		});
 		menu.addEventListener("toggle", () => {
-			if (menu.open) stopTyping();
+			if (menu.open) {
+				delete widget.dataset.bubbleOpen;
+				stopTyping();
+			} else if (
+				window.matchMedia("(hover: hover)").matches &&
+				widget.matches(":hover")
+			) {
+				startTyping();
+			}
 		});
 
 		document.addEventListener("click", (event) => {
-			if (event.target instanceof Node && !menu.contains(event.target)) {
+			if (event.target instanceof Node && !widget.contains(event.target)) {
 				menu.open = false;
+				if (widget.dataset.bubbleOpen) {
+					delete widget.dataset.bubbleOpen;
+					stopTyping();
+				}
 			}
 		});
-		menu.addEventListener("keydown", (event) => {
-			if (event.key === "Escape" && menu.open) {
-				menu.open = false;
-				summary?.focus();
+		document.addEventListener("keydown", (event) => {
+			if (event.key === "Escape") {
+				if (widget.dataset.bubbleOpen) {
+					delete widget.dataset.bubbleOpen;
+					stopTyping();
+				}
+				if (menu.open) {
+					menu.open = false;
+					summary?.focus();
+				}
 			}
 		});
 	}
