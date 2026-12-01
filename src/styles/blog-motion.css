@@ -1,0 +1,97 @@
+@font-face {
+    font-family: "JetBrains Mono";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 800;
+    src: url("@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+/* Colour tokens — override to re-skin the effect:
+   --ink    main text colour (defaults to currentColor)
+   --ink-2  primary accent   --ink-3  secondary accent */
+:root { --ink: currentColor; --ink-2: #FF4FD8; --ink-3: #4FF8FF; }
+
+/* 15 Wireframe — a dashed outline endlessly traces the letterforms */
+.fx-contour {
+    width: 240px;
+    height: 56px;
+    overflow: visible;
+}
+
+.fx-contour text {
+    font: 600 40px "JetBrains Mono", monospace;
+    letter-spacing: .02em;
+    fill: color-mix(in srgb, var(--ink) 10%, transparent);
+    stroke: var(--ink-3);
+    stroke-width: 1.2;
+    stroke-dasharray: 34 66;
+    animation: fx-contour 3.2s linear infinite;
+}
+
+@keyframes fx-contour {
+    to { stroke-dashoffset: -100; }
+}
+
+.blog-intro .fx-contour {
+    display: block;
+    width: clamp(240px, 34vw, 420px);
+    height: auto;
+    margin-left: -2.2%;
+}
+
+/* Article cards and navigation */
+[data-post-card] {
+    transition: background-color 180ms ease, border-color 180ms ease;
+    border: 1px solid transparent;
+}
+
+[data-post-card]:focus-within {
+    border-color: var(--primary);
+}
+
+[data-post-card] a:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    @media (hover: hover) and (pointer: fine) {
+        [data-post-card]:hover {
+            border-color: color-mix(in srgb, var(--primary) 40%, transparent);
+        }
+
+        [data-post-card] img {
+            transition: transform 400ms cubic-bezier(.22, 1, .36, 1);
+        }
+
+        [data-post-card]:hover img {
+            transform: scale(1.07);
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto !important;
+    }
+
+    .fx-contour text {
+        animation: none;
+    }
+
+    html .onload-animation,
+    html.is-changing .transition-swup-fade,
+    html.is-animating .transition-swup-fade {
+        animation: none;
+        transition: none;
+        transform: none;
+        opacity: 1;
+    }
+
+    html #banner-wrapper,
+    html #main-grid,
+    html #top-row,
+    html #navbar-wrapper {
+        transition: none;
+    }
+}

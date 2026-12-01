@@ -1,0 +1,85 @@
+:root {
+    --liquid-surface: rgb(237 248 255 / 0.59);
+    --liquid-menu: rgb(241 250 255 / 0.76);
+    --liquid-wash: rgb(255 255 255 / 0.26);
+    --liquid-rim: rgb(255 255 255 / 0.91);
+    --liquid-rim-faint: rgb(108 166 192 / 0.34);
+    --liquid-caustic: rgb(135 227 241 / 0.69);
+    --liquid-shadow: rgb(20 54 80 / 0.2);
+}
+
+:root.dark {
+    --liquid-surface: rgb(17 32 49 / 0.4);
+    --liquid-menu: rgb(16 31 47 / 0.72);
+    --liquid-wash: rgb(153 210 232 / 0.17);
+    --liquid-rim: rgb(206 244 255 / 0.74);
+    --liquid-rim-faint: rgb(136 207 225 / 0.25);
+    --liquid-caustic: rgb(128 233 239 / 0.66);
+    --liquid-shadow: rgb(0 9 20 / 0.4);
+}
+
+.liquid-card {
+    position: relative;
+}
+
+:is(.liquid-card, .float-panel, .author-panel):not(.float-panel-closed) {
+    border-radius: 1.55rem;
+    overflow: hidden;
+    background-color: var(--card-bg);
+    background-image: linear-gradient(146deg, var(--liquid-wash), transparent 54%);
+    box-shadow: inset 0 1px 0 var(--liquid-rim), 0 9px 24px var(--liquid-shadow);
+    transition-property: opacity, transform, color, background-color, visibility;
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    :is(.liquid-card, .float-panel, .author-panel):not(.float-panel-closed) {
+        background-color: var(--liquid-surface);
+        -webkit-backdrop-filter: blur(7px) saturate(118%);
+        backdrop-filter: blur(7px) saturate(118%);
+    }
+
+    :is(.float-panel, .author-panel, .navbar-glass, .author-message):not(.float-panel-closed) {
+        background-color: var(--liquid-menu);
+    }
+}
+
+:is(.liquid-card, .float-panel, .author-panel)[data-liquid-refraction]:not(.float-panel-closed) {
+    backdrop-filter: blur(2.1px) saturate(124%) var(--liquid-refraction);
+}
+
+:is(.liquid-card, .float-panel, .author-panel):not(.float-panel-closed)::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    padding: 1.5px;
+    background: conic-gradient(
+        from -26deg,
+        var(--liquid-rim) 0deg,
+        var(--liquid-rim-faint) 72deg,
+        var(--liquid-caustic) 145deg,
+        var(--liquid-rim) 171deg,
+        var(--liquid-rim-faint) 238deg,
+        var(--liquid-caustic) 300deg,
+        var(--liquid-rim) 360deg
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    :is(.liquid-card, .float-panel, .author-panel):not(.float-panel-closed),
+    :is(.liquid-card, .float-panel, .author-panel)[data-liquid-refraction]:not(.float-panel-closed) {
+        background: var(--card-bg);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    :is(.liquid-card, .float-panel, .author-panel):not(.float-panel-closed)::after {
+        display: none;
+    }
+}

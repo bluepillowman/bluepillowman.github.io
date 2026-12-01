@@ -1,0 +1,173 @@
+<blog-oracle-pet class="oracle-root" data-pagefind-ignore>
+	<div class="oracle-stage" data-oracle-stage>
+		<div class="oracle-hud liquid-card" data-oracle-hud hidden role="status" aria-live="polite">
+			<span class="oracle-dot" aria-hidden="true"></span>
+			<span data-oracle-text></span>
+		</div>
+		<div
+			class="oracle-actor"
+			data-actor="pod"
+			role="button"
+			tabindex="0"
+			aria-label="黑曜棱镜浮游机，可拖拽或点击互动"
+		>
+			<canvas width="60" height="52"></canvas>
+		</div>
+		<div
+			class="oracle-actor"
+			data-actor="navi"
+			role="button"
+			tabindex="0"
+			aria-label="Oracle 像素伙伴，可拖拽、叠叠乐或连击触发彩蛋"
+		>
+			<canvas width="72" height="72"></canvas>
+		</div>
+	</div>
+
+	<button
+		type="button"
+		class="oracle-toggle liquid-card font-display"
+		data-oracle-toggle
+		aria-pressed="true"
+		title="让 Oracle 桌宠休息"
+	>
+		<span class="oracle-dot" aria-hidden="true"></span>
+		<span>NAVI</span>
+	</button>
+</blog-oracle-pet>
+
+<style>
+	.oracle-root {
+		position: fixed;
+		inset: auto 0 0 0;
+		height: 0;
+		z-index: 45;
+		pointer-events: none;
+	}
+
+	.oracle-stage {
+		position: relative;
+		width: 100%;
+		height: 0;
+		transition: opacity 220ms ease;
+	}
+
+	.oracle-root.is-resting .oracle-stage {
+		display: none;
+	}
+
+	.oracle-actor {
+		position: fixed;
+		left: 0;
+		bottom: 0.625rem;
+		transform-origin: center bottom;
+		pointer-events: auto;
+		cursor: grab;
+		touch-action: none;
+		user-select: none;
+		filter: drop-shadow(0 6px 12px rgb(12 24 44 / 0.28));
+		transition: filter 220ms ease;
+	}
+
+	.oracle-actor:active,
+	.oracle-actor.is-dragging {
+		cursor: grabbing;
+	}
+
+	.oracle-actor canvas {
+		display: block;
+		image-rendering: pixelated;
+	}
+
+	.oracle-stage.is-overdrive .oracle-actor {
+		animation: prism-aurora 2.4s linear infinite;
+	}
+
+	@keyframes prism-aurora {
+		0% {
+			filter: drop-shadow(0 0 8px rgb(52 211 153 / 0.85)) hue-rotate(0deg);
+		}
+		50% {
+			filter: drop-shadow(0 0 11px rgb(56 189 248 / 0.9)) hue-rotate(150deg);
+		}
+		100% {
+			filter: drop-shadow(0 0 8px rgb(52 211 153 / 0.85)) hue-rotate(360deg);
+		}
+	}
+
+	.oracle-hud {
+		position: fixed;
+		transform: translateX(-50%);
+		max-width: min(17rem, calc(100vw - 2rem));
+		padding: 0.45rem 0.78rem;
+		border-radius: 1rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		font-size: 0.82rem;
+		line-height: 1.4;
+		color: inherit;
+		pointer-events: none;
+		z-index: 46;
+	}
+
+	.oracle-hud[hidden] {
+		display: none;
+	}
+
+	.oracle-dot {
+		flex: none;
+		width: 0.48rem;
+		height: 0.48rem;
+		border-radius: 50%;
+		background: #34d399;
+		box-shadow: 0 0 8px rgb(52 211 153 / 0.8);
+	}
+
+	.oracle-root.is-resting .oracle-toggle .oracle-dot {
+		background: #94a3b8;
+		box-shadow: none;
+	}
+
+	.oracle-toggle {
+		position: fixed;
+		left: 0.75rem;
+		bottom: 0.75rem;
+		z-index: 46;
+		pointer-events: auto;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.42rem;
+		height: 2rem;
+		padding: 0 0.72rem;
+		border-radius: 999px;
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		color: inherit;
+		cursor: pointer;
+	}
+
+	@media (max-width: 640px) {
+		.oracle-actor canvas {
+			transform: scale(0.86);
+			transform-origin: center bottom;
+		}
+
+		.oracle-toggle {
+			left: 0.55rem;
+			bottom: 0.55rem;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.oracle-stage.is-overdrive .oracle-actor {
+			animation: none;
+			filter: drop-shadow(0 0 8px rgb(52 211 153 / 0.8));
+		}
+	}
+</style>
+
+<script>
+	import "../scripts/oracle-pet";
+</script>

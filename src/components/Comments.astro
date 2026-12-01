@@ -1,0 +1,127 @@
+---
+import { comments } from "../blog-settings";
+
+interface Props {
+	id?: string;
+	title: string;
+	term: string;
+}
+const { id = "comments", title, term } = Astro.props;
+---
+
+<section id={id} class="comment-card card-base liquid-card" aria-labelledby={`${id}-title`}>
+    <header class="comment-header">
+        <div>
+            <h2 id={`${id}-title`}>{title}</h2>
+            <p class="comment-hint">支持 Markdown 语法 · 使用 GitHub 登录后即可留言或回复</p>
+        </div>
+        <a
+            class="comment-hub"
+            href={`https://github.com/${comments.repo}/discussions`}
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            讨论区 ↗
+        </a>
+    </header>
+    {comments.enabled ? (
+        <div class="comment-shell">
+            <giscus-widget
+                repo={comments.repo}
+                repoid={comments.repoId}
+                category={comments.category}
+                categoryid={comments.categoryId}
+                mapping="specific"
+                {term}
+                strict="1"
+                reactionsenabled="0"
+                emitmetadata="0"
+                inputposition="top"
+                theme="https://bluepillowman.github.io/giscus/glass-dark.css"
+                lang="zh-CN"
+                loading="lazy"
+            ></giscus-widget>
+        </div>
+    ) : (
+        <div class="comment-status">
+            <span>留言正在开通</span>
+            <a href={`https://github.com/${comments.repo}/discussions`} target="_blank" rel="noopener noreferrer">
+                查看 GitHub 讨论区
+            </a>
+        </div>
+    )}
+</section>
+
+<style>
+    .comment-card {
+        padding: clamp(1.25rem, 3vw, 2.2rem);
+        margin-bottom: 1rem;
+        scroll-margin-top: 5.5rem;
+    }
+    .comment-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: .75rem 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.1rem;
+    }
+    h2 {
+        position: relative;
+        padding-left: .85rem;
+        font-size: clamp(1.35rem, 2.6vw, 1.75rem);
+        font-weight: 700;
+        line-height: 1.25;
+    }
+    h2::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: .22em;
+        bottom: .22em;
+        width: 4px;
+        border-radius: 999px;
+        background: var(--primary);
+    }
+    .comment-hint {
+        margin: .35rem 0 0 .85rem;
+        font-size: .88rem;
+        color: var(--btn-content);
+    }
+    .comment-hub {
+        display: inline-flex;
+        align-items: center;
+        height: 2rem;
+        padding: 0 .85rem;
+        border-radius: 999px;
+        background: var(--btn-regular-bg);
+        color: var(--btn-content);
+        font-size: .84rem;
+        font-weight: 600;
+        transition: background-color 180ms ease, color 180ms ease;
+    }
+    .comment-hub:hover,
+    .comment-hub:focus-visible {
+        background: var(--btn-regular-bg-hover);
+        color: var(--primary);
+    }
+    .comment-shell {
+        border-radius: 1.15rem;
+        padding: .25rem .15rem 0;
+    }
+    .comment-status {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: .6rem 1rem;
+        flex-wrap: wrap;
+        padding: .85rem 1rem;
+        border-radius: .9rem;
+        background: var(--btn-regular-bg);
+        font-size: .95rem;
+    }
+    .comment-status a { text-decoration: underline; text-underline-offset: .16em; }
+    @media (max-width: 767px) {
+        .comment-card { margin-inline: .75rem; }
+    }
+</style>

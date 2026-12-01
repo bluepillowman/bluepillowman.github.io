@@ -1,0 +1,63 @@
+---
+import { siteConfig } from "../config";
+---
+
+<span class="brand-logo">
+	<svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+		<path class="bd-lobe-top" d="M 2.5 3 H 6.75 A 4.25 4.25 0 0 1 6.75 11.5 H 2.5 Z" fill="currentColor" />
+		<path class="bd-lobe-bot" d="M 2.5 12.5 H 6.75 A 4.25 4.25 0 0 1 6.75 21 H 2.5 Z" fill="currentColor" />
+		<path class="bd-arch" d="M 12.5 3 A 9 9 0 0 1 12.5 21 Z" fill="currentColor" />
+	</svg>
+	<span class="brand-wordmark font-display">{siteConfig.title}</span>
+</span>
+
+<style>
+	.brand-logo {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.52rem;
+		color: var(--deep-text);
+	}
+
+	:global(:root.dark) .brand-logo {
+		color: rgb(248 250 252 / 0.94);
+	}
+
+	.brand-mark {
+		flex: none;
+		overflow: visible;
+	}
+
+	.bd-lobe-top,
+	.bd-lobe-bot,
+	.bd-arch {
+		transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
+	}
+
+	:global(a:hover) .bd-lobe-top,
+	:global(a:hover) .bd-lobe-bot,
+	:global(a:focus-visible) .bd-lobe-top,
+	:global(a:focus-visible) .bd-lobe-bot {
+		transform: translateX(0.8px);
+	}
+
+	:global(a:hover) .bd-arch,
+	:global(a:focus-visible) .bd-arch {
+		transform: translateX(-0.8px);
+	}
+
+	.brand-wordmark {
+		font-size: 1.04rem;
+		font-weight: 650;
+		letter-spacing: -0.03em;
+		line-height: 1;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.bd-lobe-top,
+		.bd-lobe-bot,
+		.bd-arch {
+			transition: none;
+		}
+	}
+</style>

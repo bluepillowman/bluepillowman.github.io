@@ -1,0 +1,28 @@
+---
+import type { GetStaticPaths } from "astro";
+import Comments from "../components/Comments.astro";
+import Pagination from "../components/control/Pagination.astro";
+import PostPage from "../components/PostPage.astro";
+import { siteConfig } from "../config";
+import { PAGE_SIZE } from "../constants/constants";
+import MainGridLayout from "../layouts/MainGridLayout.astro";
+import { getSortedPosts } from "../utils/content-utils";
+
+export const getStaticPaths = (async ({ paginate }) => {
+	const posts = await getSortedPosts();
+	return paginate(posts, { pageSize: PAGE_SIZE });
+}) satisfies GetStaticPaths;
+
+const { page } = Astro.props;
+---
+
+<MainGridLayout>
+    {page.data.length > 0 ? <PostPage page={page} /> : (
+        <section class="card-base liquid-card mx-3 mb-4 px-6 py-6 md:mx-0 md:px-9">
+            <h2 class="text-2xl font-bold">最新笔记</h2>
+            <p class="mt-2">还没有发表的笔记。</p>
+        </section>
+    )}
+    {page.lastPage > 1 && <Pagination class="mx-auto mb-4 onload-animation" page={page} />}
+    {page.currentPage === 1 && <Comments id="guestbook" title="留言区" term={`${siteConfig.title} · 首页留言`} />}
+</MainGridLayout>

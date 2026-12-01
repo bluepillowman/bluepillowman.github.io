@@ -1,0 +1,223 @@
+---
+import { Icon } from "astro-icon/components";
+import { author, githubAvatar } from "../blog-settings";
+import { url } from "../utils/url-utils";
+
+const fields = [
+	["昵称", author.name],
+	["GitHub", author.github],
+	["签名", author.signature],
+	["大学", author.university],
+	["专业", author.major],
+];
+
+const avatarSrc = author.avatar
+	? author.avatar.startsWith("/")
+		? url(author.avatar)
+		: author.avatar
+	: author.github
+		? githubAvatar(author.github)
+		: "";
+const fallbackAvatar = author.github ? githubAvatar(author.github) : undefined;
+
+const messageLines = [
+	"对我好疏远是怎么啦(｡･ω･｡)",
+	"有时很冷漠是怎么啦(>﹏_<)",
+	"说什么让你不开心吗？",
+	"我怕你不再问我怎么啦(´･ω･`)",
+	"以后都不关心我怎么啦(；´Д`A",
+	"告诉我她现在是怎么啦^_^;",
+	"那世界是为你才变的吗？",
+];
+---
+
+<div class="author-widget">
+    <details class="author-menu" id="author-menu">
+        <summary class="author-summary">
+            {avatarSrc
+                ? <img src={avatarSrc} width="36" height="36" alt="" onerror={fallbackAvatar ? `if(!this.dataset.fb){this.dataset.fb='1';this.src='${fallbackAvatar}'}` : undefined} />
+                : <span class="author-icon"><Icon name="fa6-brands:github" /></span>}
+            <span class="author-name">
+                <strong>{author.name || author.github || "站主资料"}</strong>
+                {author.signature && <span>{author.signature}</span>}
+            </span>
+        </summary>
+        <div class="author-panel">
+            <dl>
+                {fields.map(([label, value]) => value && (
+                    <div>
+                        <dt>{label}</dt>
+                        <dd>{label === "GitHub"
+                            ? <a href={`https://github.com/${encodeURIComponent(value)}`} target="_blank" rel="noopener noreferrer">{value}</a>
+                            : value}</dd>
+                    </div>
+                ))}
+            </dl>
+            {!fields.some(([, value]) => value) && <p>GitHub 头像、签名、大学和专业待补充。</p>}
+        </div>
+    </details>
+    <div class="author-message-anchor" data-pagefind-ignore>
+        <p class="author-message liquid-card">{messageLines.map((line) => <span>{line}</span>)}</p>
+    </div>
+</div>
+
+<style>
+    .author-widget, .author-menu { position: relative; }
+
+    .author-widget {
+        --avatar-size: 2.25rem;
+        --profile-padding: .45rem;
+        --message-background: var(--card-bg);
+    }
+
+    .author-summary {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        gap: .6rem;
+        padding: .25rem var(--profile-padding);
+        border-radius: .65rem;
+        color: inherit;
+        cursor: pointer;
+        list-style: none;
+    }
+    .author-summary::-webkit-details-marker { display: none; }
+    .author-summary:hover, .author-menu[open] .author-summary { background: var(--btn-plain-bg-hover); }
+    .author-summary img, .author-icon {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: var(--avatar-size);
+        height: var(--avatar-size);
+        border-radius: 50%;
+        background: var(--btn-regular-bg);
+        object-fit: cover;
+    }
+    .author-icon { font-size: 1.35rem; }
+    .author-name {
+        max-width: 10rem;
+        display: grid;
+        gap: .15rem;
+        line-height: 1.2;
+    }
+    .author-name span {
+        color: var(--btn-content);
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font-size: .82rem;
+    }
+    .author-panel {
+        position: absolute;
+        z-index: 60;
+        top: calc(100% + .55rem);
+        right: 0;
+        width: min(19rem, calc(100vw - 2rem));
+        padding: 1rem 1.15rem;
+        border-radius: .8rem;
+        color: inherit;
+    }
+    .author-panel dl:empty { display: none; }
+    .author-panel dl div { display: grid; grid-template-columns: 4rem 1fr; gap: .6rem; margin-block: .45rem; }
+    .author-panel dt { font-weight: 700; }
+    .author-panel dd { overflow-wrap: anywhere; }
+    .author-panel a { text-decoration: underline; }
+
+    .author-message-anchor {
+        position: absolute;
+        z-index: 55;
+        inset: calc(100% + 1.05rem) 0 auto;
+        display: flex;
+        justify-content: flex-end;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-6px);
+        transition: opacity 180ms ease, transform 180ms ease, visibility 180ms ease;
+        pointer-events: none;
+    }
+
+    .author-message-anchor::before,
+    .author-message-anchor::after {
+        content: "";
+        position: absolute;
+        z-index: 1;
+        left: calc(var(--profile-padding) + var(--avatar-size) / 2);
+        translate: -50% 0;
+        clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    }
+
+    .author-message-anchor::before {
+        bottom: calc(100% - 1px);
+        width: 1.1rem;
+        height: .8rem;
+        background: var(--liquid-rim-faint);
+    }
+
+    .author-message-anchor::after {
+        bottom: calc(100% - 2px);
+        width: .94rem;
+        height: .71rem;
+        background: var(--message-background);
+    }
+
+    .author-message {
+        flex: none;
+        width: min(17.5rem, calc(100vw - 2rem));
+        margin: 0;
+        padding: .9rem 1.15rem;
+        font-size: 1rem;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+        pointer-events: none;
+    }
+
+    .author-message span { display: block; }
+
+    .author-widget:hover .author-menu:not([open]) + .author-message-anchor,
+    .author-menu:not([open]):has(.author-summary:focus-visible) + .author-message-anchor {
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+    }
+
+    .author-menu[open] + .author-message-anchor,
+    :global(#navbar:has(:is(#search-panel, #nav-menu-panel, #display-setting):not(.float-panel-closed))) .author-message-anchor {
+        opacity: 0;
+        visibility: hidden;
+    }
+
+    @media (min-width: 1024px) {
+        :global(#navbar:has(#light-dark-panel:not(.float-panel-closed))) .author-message-anchor {
+            opacity: 0;
+            visibility: hidden;
+        }
+    }
+
+    @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+        .author-widget { --message-background: var(--liquid-menu); }
+    }
+
+    @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+        .author-widget { --message-background: var(--card-bg); }
+    }
+
+    @media (max-width: 1023px) {
+        .author-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    }
+</style>
+
+<script>
+    const menu = document.querySelector<HTMLDetailsElement>("#author-menu");
+    if (menu && !menu.dataset.ready) {
+        menu.dataset.ready = "1";
+        document.addEventListener("click", (event) => {
+            if (event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+        });
+        menu.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && menu.open) {
+                menu.open = false;
+                menu.querySelector("summary")?.focus();
+            }
+        });
+    }
+</script>

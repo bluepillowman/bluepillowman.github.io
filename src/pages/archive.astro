@@ -1,0 +1,19 @@
+---
+import ArchivePanel from "@components/ArchivePanel.svelte";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { getSortedPostsList } from "../utils/content-utils";
+
+const sortedPostsList = await getSortedPostsList();
+---
+
+<MainGridLayout title={i18n(I18nKey.archive)}>
+    {sortedPostsList.length > 0 ? <ArchivePanel sortedPosts={sortedPostsList} client:only="svelte" /> : (
+        <section class="card-base liquid-card mx-3 mb-4 px-6 py-6 md:mx-0 md:px-9">
+            <h1 class="text-2xl font-bold">归档</h1>
+            <p class="mt-2">还没有发表的笔记。</p>
+        </section>
+    )}
+</MainGridLayout>
+

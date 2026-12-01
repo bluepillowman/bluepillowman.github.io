@@ -1,0 +1,66 @@
+---
+import { blogLinks, githubAvatar } from "../../blog-settings";
+import { url as resolveUrl } from "../../utils/url-utils";
+import WidgetLayout from "./WidgetLayout.astro";
+---
+
+{blogLinks.length > 0 && (
+    <WidgetLayout id="blog-links" name="博客友链">
+        <ul class="social-list">
+            {blogLinks.map(({ name, url, github, avatar, university, description }) => {
+                const primaryAvatar = avatar
+                    ? avatar.startsWith("/")
+                        ? resolveUrl(avatar)
+                        : avatar
+                    : githubAvatar(github);
+                const fallbackAvatar = githubAvatar(github);
+                return (
+                    <li><a href={url} target="_blank" rel="noopener noreferrer">
+                        <img
+                            src={primaryAvatar}
+                            width="40"
+                            height="40"
+                            loading="lazy"
+                            decoding="async"
+                            alt=""
+                            onerror={`if(!this.dataset.fb&&this.src!=='${fallbackAvatar}'){this.dataset.fb='1';this.src='${fallbackAvatar}';return;}this.style.visibility='hidden';`}
+                        />
+                        <span>
+                            <span class="blog-heading">
+                                <strong>{name}</strong>
+                                {university && <span class="blog-badge">{university}</span>}
+                            </span>
+                            <span class="blog-meta">{description || `@${github}`}</span>
+                        </span>
+                    </a></li>
+                );
+            })}
+        </ul>
+    </WidgetLayout>
+)}
+
+<style>
+    .social-list { display: grid; gap: .35rem; }
+    .social-list a {
+        display: flex;
+        align-items: center;
+        gap: .7rem;
+        min-height: 44px;
+        padding: .5rem .7rem;
+        border-radius: .65rem;
+        overflow-wrap: anywhere;
+    }
+    .social-list a:hover, .social-list a:focus-visible { background: var(--btn-plain-bg-hover); }
+    .social-list img { flex: none; border-radius: 50%; background: var(--btn-regular-bg); object-fit: cover; }
+    .blog-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .45rem; line-height: 1.3; }
+    .blog-badge {
+        font-size: .75rem;
+        font-weight: 600;
+        line-height: 1.4;
+        padding: .08rem .45rem;
+        border-radius: 999px;
+        background: var(--btn-regular-bg);
+        color: var(--btn-content);
+    }
+    .blog-meta { display: block; color: var(--btn-content); font-size: .9rem; }
+</style>
