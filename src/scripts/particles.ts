@@ -18,6 +18,13 @@ interface Wave extends Point {
 	started: number;
 }
 
+interface Orbit {
+	start: Point;
+	bendIn: Point;
+	bendOut: Point;
+	end: Point;
+}
+
 const AMBIENT_DURATION = 1600;
 const INPUT_DURATION = 760;
 
@@ -25,6 +32,9 @@ class BlogParticleScene extends HTMLElement {
 	private canvas?: HTMLCanvasElement;
 	private context?: CanvasRenderingContext2D;
 	private banner?: HTMLElement;
+	private heroTitle?: HTMLElement;
+	private heroPlayer?: HTMLElement;
+	private orbits: Orbit[] = [];
 	private listeners?: AbortController;
 	private sizeObserver?: ResizeObserver;
 	private themeObserver?: MutationObserver;
@@ -49,6 +59,9 @@ class BlogParticleScene extends HTMLElement {
 		this.canvas = canvas;
 		this.context = context;
 		this.banner = document.getElementById("banner-wrapper") ?? undefined;
+		this.heroTitle = document.getElementById("blog-title") ?? undefined;
+		this.heroPlayer =
+			document.getElementById("bluedream-mini-music") ?? undefined;
 		this.listeners = new AbortController();
 		const { signal } = this.listeners;
 
@@ -82,15 +95,28 @@ class BlogParticleScene extends HTMLElement {
 			signal,
 		});
 		this.reduced.addEventListener("change", this.syncPlayback, { signal });
+		document.addEventListener("swup:page:view", this.measureOrbits, { signal });
+		this.heroTitle?.addEventListener("animationend", this.measureOrbits, {
+			signal,
+		});
 
-		this.sizeObserver = new ResizeObserver(this.resize);
+		this.sizeObserver = new ResizeObserver(() => {
+			this.resize();
+			this.measureOrbits();
+		});
 		this.sizeObserver.observe(this);
+		if (this.heroTitle) this.sizeObserver.observe(this.heroTitle);
+		if (this.heroPlayer) this.sizeObserver.observe(this.heroPlayer);
 		this.themeObserver = new MutationObserver(this.scheduleDraw);
 		this.themeObserver.observe(document.documentElement, {
 			attributes: true,
 			attributeFilter: ["class"],
 		});
 		this.resize();
+		this.measureOrbits();
+		void document.fonts.ready.then(() => {
+			if (this.isConnected) this.measureOrbits();
+		});
 		this.scheduleDraw();
 	}
 
@@ -196,6 +222,67 @@ class BlogParticleScene extends HTMLElement {
 	private scheduleDraw = () => {
 		if (!this.frame && !document.hidden)
 			this.frame = requestAnimationFrame(this.paint);
+	};
+
+	private measureOrbits = () => {
+		this.orbits = [];
+		if (
+			!this.heroTitle ||
+			!this.heroPlayer ||
+			!document.body.classList.contains("blog-home")
+		)
+			return;
+
+		const range = document.createRange();
+		range.selectNodeContents(this.heroTitle);
+		const title = range.getBoundingClientRect();
+		const player = this.heroPlayer.getBoundingClientRect();
+		if (!title.width || !player.width) return;
+
+		const offset = window.scrollY;
+		const point = (x: number, viewportY: number): Point => ({
+			x,
+			y: viewportY + offset,
+		});
+		if (player.top > title.bottom) {
+			this.orbits = [
+				{
+					start: point(title.right - title.width * 0.32, title.bottom + 10),
+					bendIn: point(player.right - 14, title.bottom - 4),
+					bendOut: point(player.right + 7, player.top + 85),
+					end: point(player.left + player.width * 0.21, player.top + 86),
+				},
+				{
+					start: point(title.right - 18, title.bottom + 18),
+					bendIn: point(player.right - 17, title.bottom + 25),
+					bendOut: point(player.right - player.width * 0.14, player.top + 119),
+					end: point(player.left + player.width * 0.38, player.top + 93),
+				},
+			];
+		} else {
+			const gap = player.left - title.right;
+			this.orbits = [
+				{
+					start: point(title.left + title.width * 0.32, title.bottom + 8),
+					bendIn: point(
+						title.right + Math.max(48, gap * 0.23),
+						title.bottom + 101,
+					),
+					bendOut: point(
+						player.left - Math.max(45, gap * 0.19),
+						player.top - 25,
+					),
+					end: point(player.left + player.width * 0.76, player.top + 71),
+				},
+				{
+					start: point(title.left + title.width * 0.43, title.bottom + 23),
+					bendIn: point(title.right + gap * 0.19, title.bottom + 117),
+					bendOut: point(player.left - gap * 0.08, player.top + 6),
+					end: point(player.left + player.width * 0.68, player.top + 99),
+				},
+			];
+		}
+		this.scheduleDraw();
 	};
 
 	private advanceAmbient(delta: number) {
@@ -311,6 +398,21 @@ class BlogParticleScene extends HTMLElement {
 		const lightAt = (y: number) => !dark && y > heroBottom;
 
 		context.clearRect(0, 0, this.width, this.height);
+		if (
+			this.orbits.length &&
+			heroBottom > 0 &&
+			document.body.classList.contains("blog-home")
+		) {
+			drawOrbits(
+				context,
+				this.orbits,
+				this.width,
+				Math.min(heroBottom, this.height),
+				window.scrollY,
+				animated ? seconds : 0,
+				focus,
+			);
+		}
 		const linkDistance = this.width < 640 ? 104 : 151;
 		for (const [index, point] of this.particles.entries()) {
 			context.strokeStyle = lightAt(point.y) ? "#6799a9" : "#76aac5";
@@ -378,6 +480,94 @@ class BlogParticleScene extends HTMLElement {
 
 		context.globalAlpha = 1;
 		if (animated) this.scheduleDraw();
+	};
+}
+
+function drawOrbits(
+	context: CanvasRenderingContext2D,
+	orbits: Orbit[],
+	width: number,
+	bottom: number,
+	scroll: number,
+	seconds: number,
+	focus?: Point & { strength: number },
+) {
+	context.save();
+	context.beginPath();
+	context.rect(0, 0, width, bottom);
+	context.clip();
+	context.translate(0, -scroll);
+	context.globalAlpha = 1;
+	context.lineCap = "round";
+
+	for (const [index, orbit] of orbits.entries()) {
+		const { start, bendIn, bendOut, end } = orbit;
+		const gradient = context.createLinearGradient(
+			start.x,
+			start.y,
+			end.x,
+			end.y,
+		);
+		gradient.addColorStop(0, "rgb(124 188 250 / 0)");
+		gradient.addColorStop(0.25, "rgb(124 188 250 / .35)");
+		gradient.addColorStop(0.7, "rgb(158 223 255 / .53)");
+		gradient.addColorStop(1, "rgb(124 188 250 / 0)");
+		context.lineWidth = index ? 0.75 : 1.1;
+		context.strokeStyle = gradient;
+		context.setLineDash(index ? [2, 7] : []);
+		context.beginPath();
+		context.moveTo(start.x, start.y);
+		context.bezierCurveTo(
+			bendIn.x,
+			bendIn.y,
+			bendOut.x,
+			bendOut.y,
+			end.x,
+			end.y,
+		);
+		context.stroke();
+		context.setLineDash([]);
+
+		const count = index ? 4 : 6;
+		for (let dot = 0; dot < count; dot++) {
+			const progress =
+				(seconds * (0.1 + index * 0.014) + dot / count + 0.08 * (index + 1)) %
+				1;
+			const center = orbitPoint(orbit, progress);
+			const behind = orbitPoint(orbit, Math.max(0, progress - 0.018));
+			const distance = focus
+				? Math.hypot(center.x - focus.x, center.y - scroll - focus.y)
+				: Number.POSITIVE_INFINITY;
+			const response = focus
+				? Math.max(0, 1 - distance / 92) * focus.strength
+				: 0;
+			const envelope = Math.sin(progress * Math.PI);
+			context.strokeStyle = "#94d6ff";
+			context.globalAlpha = envelope * (0.38 + response * 0.42);
+			strokeLine(context, behind, center);
+			context.fillStyle = "#b6e5ff";
+			context.globalAlpha = envelope * (0.66 + response * 0.34);
+			context.beginPath();
+			context.arc(center.x, center.y, 1.45 + response * 1.6, 0, Math.PI * 2);
+			context.fill();
+		}
+		context.globalAlpha = 1;
+	}
+	context.restore();
+}
+
+function orbitPoint(
+	{ start, bendIn, bendOut, end }: Orbit,
+	progress: number,
+): Point {
+	const remaining = 1 - progress;
+	const a = remaining ** 3;
+	const b = 3 * remaining ** 2 * progress;
+	const c = 3 * remaining * progress ** 2;
+	const d = progress ** 3;
+	return {
+		x: start.x * a + bendIn.x * b + bendOut.x * c + end.x * d,
+		y: start.y * a + bendIn.y * b + bendOut.y * c + end.y * d,
 	};
 }
 

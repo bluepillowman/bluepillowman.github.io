@@ -1,17 +1,16 @@
 ---
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/noto-sans-sc";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/space-grotesk";
 
 import ConfigCarrier from "@components/ConfigCarrier.astro";
 import { profileConfig, siteConfig } from "@/config";
 import {
-	AUTO_MODE,
 	BANNER_HEIGHT,
 	BANNER_HEIGHT_EXTEND,
 	BANNER_HEIGHT_HOME,
 	DARK_MODE,
-	DEFAULT_THEME,
-	LIGHT_MODE,
 	PAGE_WIDTH,
 } from "../constants/constants";
 import { defaultFavicons } from "../constants/icon";
@@ -108,23 +107,8 @@ const siteLang = lang.replace("_", "-");
 		))}
 
 		<!-- Set the theme before the page is rendered to avoid a flash -->
-		<script is:inline define:vars={{DEFAULT_THEME, LIGHT_MODE, DARK_MODE, AUTO_MODE, BANNER_HEIGHT_EXTEND, PAGE_WIDTH, configHue}}>
-			// Load the theme from local storage
-			const theme = localStorage.getItem('theme') || DEFAULT_THEME;
-			switch (theme) {
-				case LIGHT_MODE:
-					document.documentElement.classList.remove('dark');
-					break
-				case DARK_MODE:
-					document.documentElement.classList.add('dark');
-					break
-				case AUTO_MODE:
-					if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-						document.documentElement.classList.add('dark');
-					} else {
-						document.documentElement.classList.remove('dark');
-					}
-			}
+		<script is:inline define:vars={{DARK_MODE, BANNER_HEIGHT_EXTEND, configHue}}>
+			document.documentElement.classList.toggle('dark', localStorage.getItem('theme') === DARK_MODE);
 
 			// Load the hue from local storage
 			const hue = localStorage.getItem('hue') || configHue;
@@ -140,10 +124,6 @@ const siteLang = lang.replace("_", "-");
 			'page-width': `${PAGE_WIDTH}rem`,
 		}}></style>  <!-- defines global css variables. This will be applied to <html> <body> and some other elements idk why -->
 
-
-		<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
-		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/lxgw-wenkai-screen-webfont/1.7.0/style.min.css" media="print" onload="this.setAttribute('media','all')" />
-		<noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/lxgw-wenkai-screen-webfont/1.7.0/style.min.css" /></noscript>
 
 		<slot name="head"></slot>
 
@@ -167,6 +147,14 @@ const siteLang = lang.replace("_", "-");
 }}>
 @tailwind components;
 @media (min-width: 1024px) {
+	.enable-banner.blog-home {
+		--home-banner-room: max(calc(21rem - var(--banner-height-home)), calc(-1 * min(13vh, 8rem)));
+	}
+
+	.enable-banner.blog-home #top-row {
+		height: calc(var(--banner-height-home) + var(--home-banner-room) + var(--music-drawer-room, 0px) - 4.5rem);
+	}
+
 	.enable-banner.blog-home #banner-wrapper {
 		@apply h-[var(--banner-height-home)] translate-y-[var(--banner-height-extend)]
 	}
@@ -191,26 +179,33 @@ const siteLang = lang.replace("_", "-");
 }
 @media (max-width: 1023px) {
     .enable-banner.blog-home {
+        --home-banner-room: max(0px, calc(22rem - var(--banner-height)));
+    }
+}
+
+@media (max-width: 639px) {
+    .enable-banner.blog-home {
         --home-banner-room: max(0px, calc(24rem - var(--banner-height)));
     }
 }
 
-@media (max-width: 600px) {
-    .enable-banner.blog-home {
-        --home-banner-room: max(0px, calc(21rem - var(--banner-height)));
-    }
-}
-
-@media (min-width: 1024px) and (max-height: 600px) {
-    .enable-banner.blog-home {
-        --home-banner-room: max(0px, calc(24rem - var(--banner-height-home)));
-    }
-}
-
 .enable-banner.blog-home #banner-wrapper {
-    height: calc(var(--banner-height-home) + var(--home-banner-room, 0px));
+    height: calc(var(--banner-height-home) + var(--home-banner-room, 0px) + var(--music-drawer-room, 0px));
     background: linear-gradient(to bottom, #101827 calc(100% - 3.5rem), transparent);
 }
+
+.enable-banner.blog-home:has(#bluedream-mini-music .expand-panel.open) {
+    --music-drawer-room: 8.5rem;
+}
+
+.enable-banner.blog-home:has(#bluedream-mini-music .expand-panel.open .ep-playlist.show) {
+    --music-drawer-room: 15rem;
+}
+
+.enable-banner.blog-home:has(#bluedream-mini-music .expand-panel.open .ep-eq.show) {
+    --music-drawer-room: 25.5rem;
+}
+
 </style>
 
 <script>

@@ -8,20 +8,13 @@ module.exports = {
 			fontFamily: {
 				sans: [
 					'"Plus Jakarta Sans Variable"',
-					'"LXGW WenKai Screen"',
+					'"Noto Sans SC Variable"',
 					'"PingFang SC"',
 					'"Hiragino Sans GB"',
 					'"Microsoft YaHei"',
 					...defaultTheme.fontFamily.sans,
 				],
-				display: [
-					'"Space Grotesk Variable"',
-					'"LXGW WenKai Screen"',
-					'"PingFang SC"',
-					'"Hiragino Sans GB"',
-					'"Microsoft YaHei"',
-					...defaultTheme.fontFamily.sans,
-				],
+				display: ["var(--font-display)"],
 			},
 		},
 	},

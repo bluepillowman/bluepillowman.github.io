@@ -1,12 +1,12 @@
 ---
 import { siteConfig } from "../config";
+import MusicPlayer from "./MusicPlayer.astro";
 ---
 
 {siteConfig.banner.enable && (
     <section class="blog-intro" aria-labelledby="blog-title">
-        <h1 id="blog-title">
-            <svg class="fx-contour" viewBox="0 0 260 56" role="img" aria-label={siteConfig.title}><text x="50%" y="50%" dominant-baseline="central" text-anchor="middle">{siteConfig.title}</text></svg>
-        </h1>
+        <h1 id="blog-title">{siteConfig.title}</h1>
+        <MusicPlayer />
     </section>
 )}
 <div class="reading-progress" data-reading-progress hidden aria-hidden="true"></div>
@@ -15,9 +15,13 @@ import { siteConfig } from "../config";
     .blog-intro {
         position: absolute;
         z-index: 20;
-        top: clamp(10rem, 22vh, 13.5rem);
+        top: clamp(7.5rem, 17.5vh, 11rem);
         left: 50%;
         width: min(calc(100% - 4rem), 70rem);
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(15.5rem, 20rem);
+        align-items: start;
+        gap: clamp(1.2rem, 4vw, 3.5rem);
         translate: -50% 0;
         color: white;
         pointer-events: none;
@@ -28,8 +32,11 @@ import { siteConfig } from "../config";
     }
 
     .blog-intro h1 {
-        margin: 0;
-        line-height: 1;
+        margin: clamp(1rem, 2.4vw, 1.85rem) 0 0;
+        font-size: clamp(3rem, 7vw, 6.1rem);
+        font-weight: 680;
+        letter-spacing: -.057em;
+        line-height: 1.07;
     }
 
     .reading-progress {
@@ -45,14 +52,20 @@ import { siteConfig } from "../config";
 
     @media (max-width: 1023px) {
         .blog-intro {
-            top: clamp(8rem, 19vh, 10.5rem);
+            top: clamp(7rem, 15vh, 10.5rem);
             width: calc(100% - 2.2rem);
         }
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 639px) {
         .blog-intro {
-            top: clamp(8rem, 18vh, 10rem);
+            top: 6.5rem;
+            grid-template-columns: 1fr;
+            gap: 1.85rem;
+        }
+        .blog-intro h1 {
+            margin-top: 0;
+            font-size: clamp(2.75rem, 10.5vw, 3.85rem);
         }
     }
 

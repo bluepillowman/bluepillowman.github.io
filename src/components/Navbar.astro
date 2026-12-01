@@ -7,6 +7,7 @@ import { url } from "../utils/url-utils";
 import BrandLogo from "./BrandLogo.astro";
 import GithubProfile from "./GithubProfile.astro";
 import LightDarkSwitch from "./LightDarkSwitch.svelte";
+import MusicIsland from "./MusicIsland.astro";
 import Search from "./Search.svelte";
 import DisplaySettings from "./widget/DisplaySettings.svelte";
 import NavMenuPanel from "./widget/NavMenuPanel.astro";
@@ -25,12 +26,12 @@ let links: NavBarLink[] = navBarConfig.links.map(
 <div id="navbar" class="z-50 onload-animation">
     <div class:list={[
         className,
-        "navbar-frame relative z-0 max-w-[var(--page-width)] h-[4.5rem] mx-auto flex items-center justify-between px-2 sm:px-4"]}>
+        "navbar-frame relative z-0 max-w-[var(--page-width)] mx-auto px-2 sm:px-4"]}>
         <div class="navbar-glass liquid-card" aria-hidden="true"></div>
-        <a href={url('/')} aria-label={siteConfig.title} class="btn-plain scale-animation rounded-lg h-[3.25rem] px-2 sm:px-3.5 font-bold active:scale-95">
+        <a href={url('/')} aria-label={siteConfig.title} class="navbar-brand btn-plain scale-animation rounded-lg h-[3.25rem] px-2 sm:px-3.5 font-bold active:scale-95">
             <BrandLogo />
         </a>
-        <div class="hidden md:flex">
+        <div class="navbar-links hidden md:flex">
             {links.map((l) => {
                 return <a aria-label={l.name} href={l.external ? l.url : url(l.url)} target={l.external ? "_blank" : null}
                           class="btn-plain scale-animation rounded-lg h-11 font-bold px-3 xl:px-5 active:scale-95"
@@ -42,7 +43,7 @@ let links: NavBarLink[] = navBarConfig.links.map(
                 </a>;
             })}
         </div>
-        <div class="flex items-center">
+        <div class="navbar-actions flex items-center" data-navbar-main-row>
             <!--<SearchPanel client:load>-->
             <Search client:only="svelte"></Search>
             {!siteConfig.themeColor.fixed && (
@@ -58,10 +59,32 @@ let links: NavBarLink[] = navBarConfig.links.map(
         </div>
         <NavMenuPanel links={links}></NavMenuPanel>
         <DisplaySettings client:only="svelte"></DisplaySettings>
+        <MusicIsland />
     </div>
 </div>
 
 <style>
+    .navbar-frame {
+        display: grid;
+        grid-template-areas: "brand links actions" "island island island";
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-rows: 4.5rem auto;
+        align-items: center;
+    }
+
+    .navbar-brand { grid-area: brand; justify-self: start; }
+    .navbar-links { grid-area: links; justify-self: center; }
+    .navbar-actions { grid-area: actions; align-self: stretch; }
+
+    @media (min-width: 1120px) {
+        :global(.has-music-island) .navbar-frame {
+            grid-template-areas: "brand links island actions";
+            grid-template-columns: auto minmax(0, 1fr) auto auto;
+            grid-template-rows: 4.5rem;
+            column-gap: .6rem;
+        }
+    }
+
     .navbar-frame .navbar-glass {
         position: absolute;
         z-index: -1;

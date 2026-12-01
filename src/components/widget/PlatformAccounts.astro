@@ -1,0 +1,102 @@
+---
+import { Icon } from "astro-icon/components";
+import { platformAccounts } from "../../blog-settings";
+import { url } from "../../utils/url-utils";
+import WidgetLayout from "./WidgetLayout.astro";
+
+const logos = {
+	x: "fa6-brands:x-twitter",
+	gmail: url("/platforms/gmail.svg"),
+	bilibili: "fa6-brands:bilibili",
+	douyin: url("/platforms/douyin.ico"),
+	qq: "fa6-brands:qq",
+};
+---
+
+{platformAccounts.length > 0 && (
+    <WidgetLayout id="platform-accounts" name="其他平台">
+        <ul class="account-list">
+            {platformAccounts.map(({ platform, name, handle, href }) => {
+                const Row = href ? "a" : "div";
+                const external = href?.startsWith("https:");
+                const logo = logos[platform];
+                return (
+                    <li>
+                        <Row
+                            class="account-row"
+                            data-platform={platform}
+                            href={href}
+                            target={external ? "_blank" : undefined}
+                            rel={external ? "noopener noreferrer" : undefined}
+                        >
+                            <span class="account-logo" aria-hidden="true">
+                                {logo.startsWith("/") ? <img src={logo} width="20" height="20" alt="" /> : <Icon name={logo} />}
+                            </span>
+                            <span class="account-text">
+                                <strong class="font-display">{name}</strong>
+                                {handle && <span class="account-handle">{handle}</span>}
+                            </span>
+                            {href && <Icon name="fa6-solid:arrow-up-right-from-square" class="external-mark" aria-hidden="true" />}
+                        </Row>
+                    </li>
+                );
+            })}
+        </ul>
+    </WidgetLayout>
+)}
+
+<style>
+    .account-list {
+        display: grid;
+        gap: .15rem;
+    }
+
+    .account-row {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) 1em;
+        align-items: center;
+        gap: .65rem;
+        min-height: 44px;
+        padding: .35rem .5rem;
+        border-radius: .7rem;
+        line-height: 1.25;
+    }
+
+    a.account-row:hover, a.account-row:focus-visible {
+        background: var(--btn-plain-bg-hover);
+    }
+
+    .account-logo {
+        display: grid;
+        width: 2rem;
+        height: 2rem;
+        place-items: center;
+        border-radius: .55rem;
+        background: var(--btn-regular-bg);
+        font-size: 1.12rem;
+    }
+
+    .account-logo img {
+        width: 1.25rem;
+        height: 1.25rem;
+        object-fit: contain;
+    }
+
+    [data-platform="bilibili"] .account-logo { color: #007ca9; }
+    :global(.dark) [data-platform="bilibili"] .account-logo { color: #72daff; }
+
+    .account-text { min-width: 0; }
+    .account-handle {
+        display: block;
+        margin-top: .13rem;
+        color: var(--btn-content);
+        font-size: .8rem;
+        overflow-wrap: anywhere;
+    }
+
+    .external-mark {
+        justify-self: end;
+        font-size: .69rem;
+        opacity: .6;
+    }
+</style>

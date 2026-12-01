@@ -186,13 +186,6 @@ const messageLines = [
         visibility: hidden;
     }
 
-    @media (min-width: 1024px) {
-        :global(#navbar:has(#light-dark-panel:not(.float-panel-closed))) .author-message-anchor {
-            opacity: 0;
-            visibility: hidden;
-        }
-    }
-
     @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
         .author-widget { --message-background: var(--liquid-menu); }
     }

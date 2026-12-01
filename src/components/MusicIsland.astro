@@ -1,0 +1,120 @@
+---
+import { Icon } from "astro-icon/components";
+---
+
+<div class="music-island glass-frame" data-music-island hidden role="group" aria-label="迷你播放器">
+    <div class="glass-layer liquid-card island-glass" aria-hidden="true"></div>
+    <button type="button" class="island-track" data-island-return aria-label="返回首页播放器">
+        <span class="island-art" aria-hidden="true">
+            <Icon name="fa6-solid:music" />
+            <img data-island-cover width="24" height="24" alt="" hidden />
+        </span>
+        <span class="island-title" data-island-title>未配置音乐</span>
+    </button>
+    <button type="button" class="island-play" data-island-play aria-label="播放" disabled>
+        <Icon class="island-play-icon" name="fa6-solid:play" aria-hidden="true" />
+        <Icon class="island-pause-icon" name="fa6-solid:pause" aria-hidden="true" />
+    </button>
+</div>
+
+<style>
+    .music-island {
+        grid-area: island;
+        justify-self: center;
+        display: flex;
+        align-items: center;
+        width: min(15rem, calc(100vw - 2rem));
+        min-height: 2.8rem;
+        margin-bottom: .6rem;
+        padding: 0 .42rem 0 .62rem;
+        color: var(--deep-text);
+        animation: island-arrive 200ms ease-out;
+    }
+
+    @media (min-width: 1120px) {
+        .music-island {
+            width: 12rem;
+            margin: .35rem .3rem 0 0;
+        }
+    }
+
+    .music-island[hidden],
+    :global(#navbar:has(:is(#search-panel, #nav-menu-panel, #display-setting):not(.float-panel-closed))) .music-island,
+    :global(#navbar:has(#author-menu[open])) .music-island {
+        display: none;
+    }
+
+    :global(.dark) .music-island { color: #eaf4ff; }
+    :global(.dark) .music-island .island-glass { --liquid-surface: rgb(14 29 46 / .78); }
+
+    .music-island .island-glass {
+        --liquid-surface: rgb(242 249 255 / .82);
+        border-radius: 999px;
+    }
+
+    .island-track {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: .53rem;
+        min-width: 0;
+        min-height: 2.75rem;
+        padding-right: .27rem;
+        text-align: left;
+    }
+
+    .island-art {
+        position: relative;
+        flex: none;
+        display: grid;
+        width: 1.55rem;
+        height: 1.55rem;
+        place-items: center;
+        overflow: hidden;
+        border-radius: 50%;
+        background: var(--btn-regular-bg);
+        color: var(--mini-accent, var(--btn-content));
+        font-size: .68rem;
+    }
+
+    .island-art img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .island-title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: .83rem;
+        font-weight: 650;
+    }
+
+    .island-play {
+        flex: none;
+        display: grid;
+        width: 2.3rem;
+        height: 2.45rem;
+        place-items: center;
+        border-radius: 50%;
+        color: var(--mini-accent, var(--btn-content));
+        font-size: .77rem;
+    }
+
+    .island-play:hover:not(:disabled) { background: var(--btn-regular-bg-hover); }
+    .island-play:disabled { opacity: .5; }
+    .island-play .island-pause-icon, .music-island[data-playing] .island-play-icon { display: none; }
+    .music-island[data-playing] .island-pause-icon { display: block; }
+
+    @keyframes island-arrive {
+        from { opacity: 0; translate: 0 -.35rem; }
+        to { opacity: 1; translate: 0 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .music-island { animation: none; }
+    }
+</style>

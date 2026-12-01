@@ -1,0 +1,31 @@
+---
+import {
+	musicTracks,
+	neteaseMetingApi,
+	neteasePlaylists,
+} from "../blog-settings";
+import { url } from "../utils/url-utils";
+import "../styles/mini-music-glass.css";
+
+const mediaUrl = (src: string) =>
+	/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(src) ? src : url(src);
+const queue = musicTracks.map((track) => ({
+	...track,
+	src: mediaUrl(track.src),
+	cover: track.cover ? mediaUrl(track.cover) : undefined,
+	lyricFile: track.lyricFile ? mediaUrl(track.lyricFile) : undefined,
+}));
+---
+
+<div
+	id="bluedream-mini-music"
+	data-tracks={JSON.stringify(queue)}
+	data-meting-api={neteaseMetingApi}
+	data-netease-playlists={JSON.stringify(neteasePlaylists)}
+	role="region"
+	aria-label="音乐播放器"
+></div>
+
+<script>
+	import "../scripts/music-player";
+</script>

@@ -3,6 +3,45 @@ const surfaces =
 const namespace = "http://www.w3.org/2000/svg";
 const filterScale = 60;
 
+// RGB channel dispersion adapted from rdev/liquid-glass-react (MIT).
+function addChromaticRefraction(filter: SVGFilterElement) {
+	const channels = ["red", "green", "blue"];
+	for (const [index, name] of channels.entries()) {
+		const displacement = document.createElementNS(
+			namespace,
+			"feDisplacementMap",
+		);
+		displacement.setAttribute("in", "SourceGraphic");
+		displacement.setAttribute("in2", "normalMap");
+		displacement.setAttribute("scale", String(filterScale + (index - 1) * 7));
+		displacement.setAttribute("xChannelSelector", "R");
+		displacement.setAttribute("yChannelSelector", "G");
+		displacement.setAttribute("result", `${name}Displaced`);
+
+		const isolate = document.createElementNS(namespace, "feColorMatrix");
+		const matrix = new Array<number>(20).fill(0);
+		matrix[index * 6] = 1;
+		matrix[18] = 1;
+		isolate.setAttribute("in", `${name}Displaced`);
+		isolate.setAttribute("type", "matrix");
+		isolate.setAttribute("values", matrix.join(" "));
+		isolate.setAttribute("result", name);
+		filter.append(displacement, isolate);
+	}
+
+	const blueGreen = document.createElementNS(namespace, "feBlend");
+	blueGreen.setAttribute("in", "blue");
+	blueGreen.setAttribute("in2", "green");
+	blueGreen.setAttribute("mode", "screen");
+	blueGreen.setAttribute("result", "blueGreen");
+
+	const color = document.createElementNS(namespace, "feBlend");
+	color.setAttribute("in", "red");
+	color.setAttribute("in2", "blueGreen");
+	color.setAttribute("mode", "screen");
+	filter.append(blueGreen, color);
+}
+
 interface Lens {
 	filter: SVGFilterElement;
 	map: SVGFEImageElement;
@@ -105,17 +144,8 @@ function installLenses() {
 		map.setAttribute("preserveAspectRatio", "none");
 		map.setAttribute("result", "normalMap");
 
-		const displacement = document.createElementNS(
-			namespace,
-			"feDisplacementMap",
-		);
-		displacement.setAttribute("in", "SourceGraphic");
-		displacement.setAttribute("in2", "normalMap");
-		displacement.setAttribute("scale", String(filterScale));
-		displacement.setAttribute("xChannelSelector", "R");
-		displacement.setAttribute("yChannelSelector", "G");
-
-		filter.append(map, displacement);
+		filter.append(map);
+		addChromaticRefraction(filter);
 		defs.append(filter);
 		lenses.set(card, { filter, map, width: 0, height: 0, radius: 0 });
 		observer.observe(card);
@@ -126,7 +156,12 @@ function installLenses() {
 			if (!(target instanceof HTMLElement)) continue;
 			const lens = lenses.get(target);
 			const { offsetWidth: width, offsetHeight: height } = target;
-			if (!lens || width < 2 || height < 2 || height > 1200) continue;
+			if (!lens || width < 2 || height < 2) continue;
+			if (height > 950) {
+				target.removeAttribute("data-liquid-refraction");
+				lens.height = 0;
+				continue;
+			}
 
 			const radius = Math.min(
 				Number.parseFloat(getComputedStyle(target).borderTopLeftRadius) || 0,

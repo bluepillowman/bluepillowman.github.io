@@ -2,6 +2,7 @@
 import type { MarkdownHeading } from "astro";
 import Categories from "./Categories.astro";
 import CommunityLinks from "./CommunityLinks.astro";
+import PlatformAccounts from "./PlatformAccounts.astro";
 
 interface Props {
 	class?: string;
@@ -12,6 +13,7 @@ const className = Astro.props.class;
 ---
 <div id="sidebar" class:list={[className, "w-full"]}>
     <div id="sidebar-sticky" class="transition-all duration-700 flex flex-col w-full gap-4 top-4 sticky top-4">
+        <PlatformAccounts />
         <CommunityLinks />
         <Categories class="onload-animation" style="animation-delay: 150ms"></Categories>
     </div>

@@ -1,44 +1,3 @@
-@font-face {
-    font-family: "JetBrains Mono";
-    font-style: normal;
-    font-display: swap;
-    font-weight: 100 800;
-    src: url("@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
-}
-
-/* Colour tokens — override to re-skin the effect:
-   --ink    main text colour (defaults to currentColor)
-   --ink-2  primary accent   --ink-3  secondary accent */
-:root { --ink: currentColor; --ink-2: #FF4FD8; --ink-3: #4FF8FF; }
-
-/* 15 Wireframe — a dashed outline endlessly traces the letterforms */
-.fx-contour {
-    width: 240px;
-    height: 56px;
-    overflow: visible;
-}
-
-.fx-contour text {
-    font: 600 40px "JetBrains Mono", monospace;
-    letter-spacing: .02em;
-    fill: color-mix(in srgb, var(--ink) 10%, transparent);
-    stroke: var(--ink-3);
-    stroke-width: 1.2;
-    stroke-dasharray: 34 66;
-    animation: fx-contour 3.2s linear infinite;
-}
-
-@keyframes fx-contour {
-    to { stroke-dashoffset: -100; }
-}
-
-.blog-intro .fx-contour {
-    display: block;
-    width: min(clamp(300px, 52vw, 620px), calc(100vw - 2.4rem));
-    height: auto;
-    margin-left: -3.2%;
-}
-
 /* Article cards and navigation */
 [data-post-card] {
     transition: background-color 180ms ease, border-color 180ms ease;
@@ -73,10 +32,6 @@
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto !important;
-    }
-
-    .fx-contour text {
-        animation: none;
     }
 
     html .onload-animation,

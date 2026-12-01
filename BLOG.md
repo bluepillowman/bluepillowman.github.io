@@ -21,13 +21,15 @@ corepack pnpm preview
 在 `src/blog-settings.ts` 填写对外公开的资料：
 
 - `author` 保存昵称、GitHub 用户名、本地头像路径 `avatar`、签名、大学和专业。
+- `platformAccounts` 保存侧栏「其他平台」卡片的账号名称、账号标识和链接。
 - `blogLinks` 保存博客名称、链接、GitHub 用户名、可选本地 `avatar`、可选大学头衔 `university` 与简介。建议将常用头像缓存到 `public/friends/`，避免外部图床在部分网络下加载超时。
 
 ## 字体、标志与动效
 
-- **字体体系**：西文使用本地自托管的 `@fontsource-variable/space-grotesk` 与 `@fontsource-variable/plus-jakarta-sans`，中文按需加载 `LXGW WenKai Screen`（均为免费商用 SIL OFL 1.1 协议）；首页标题采用纯 CSS Wireframe 描边动画（`.fx-contour`）。
+- **字体体系**：西文标题用 Space Grotesk，正文用 Plus Jakarta Sans。中文使用随站发布的 Noto Sans SC。
 - **品牌标志**：导航栏 Logo 与站内 Favicon 由 `src/components/BrandLogo.astro` 与 `public/favicon/icon.svg` 统一维护。
-- **粒子背景与桌宠**：全屏粒子由 `src/scripts/particles.ts` 绘制；底部 `64×64` 高像素 Q 版 Oracle 像素桌宠由 `src/components/OraclePet.astro`、`src/scripts/oracle-pet.ts` 与 `public/pets/` 精灵表实现，支持拖拽抛投、叠叠乐、复制代码反应、四连击极光彩蛋以及左下角休息开关。
+- **粒子背景与桌宠**：全屏粒子由 `src/scripts/particles.ts` 绘制。`32×32` 黑色耳机 Q 版 Navi 与重绘黑曜棱镜飞碟位于 `src/components/OraclePet.astro`，素材保存在 `public/pets/`（含 9 套夸张符号化像素表情及听歌联动状态）。
+- **音乐播放器**：在 `src/blog-settings.ts` 中可通过 `neteasePlaylists` 直接填入网易云歌单 ID 或歌单链接（保留迷你胶片与灵动岛版式，也支持 URL 参数 `?netease=歌单ID` 临时预览），或通过 `musicTracks` 配置本地音乐。播放时底栏 Navi 与飞碟会同步进入闭眼律动听歌与 EQ 模式。
 
 ## 留言系统（Giscus）
 

@@ -16,6 +16,13 @@ interface Author {
 	major: string;
 }
 
+interface PlatformAccount {
+	platform: "x" | "gmail" | "bilibili" | "douyin" | "qq";
+	name: string;
+	handle?: string;
+	href?: string;
+}
+
 export const author: Author = {
 	name: "枕头人",
 	github: "bluepillowman",
@@ -35,6 +42,60 @@ export const blogLinks: BlogLink[] = [
 		description: "多来看看我的主页吧~",
 	},
 ];
+
+export const platformAccounts: PlatformAccount[] = [
+	{
+		platform: "x",
+		name: "X",
+		handle: "@wxr776242",
+		href: "https://x.com/wxr776242",
+	},
+	{
+		platform: "gmail",
+		name: "Gmail",
+		handle: "wxr776242@gmail.com",
+		href: "mailto:wxr776242@gmail.com",
+	},
+	{ platform: "bilibili", name: "哔哩哔哩", href: "https://b23.tv/gjJiYMF" },
+	{
+		platform: "douyin",
+		name: "抖音",
+		href: "https://v.douyin.com/jqEF4elDr-E/",
+	},
+	{ platform: "qq", name: "QQ", handle: "2505210569" },
+];
+
+export interface MusicTrack {
+	title: string;
+	artist?: string;
+	src: string;
+	cover?: string;
+	lyrics?: string;
+	lyricFile?: string;
+}
+
+export interface NeteasePlaylist {
+	id: string;
+	name?: string;
+	limit?: number;
+}
+
+export const neteaseMetingApi =
+	import.meta.env.PUBLIC_METING_API ?? "https://api.injahow.cn/meting/";
+
+// 填入网易云歌单 ID 或歌单链接即可自动同步到首页播放器。
+const extraPlaylists = (import.meta.env.PUBLIC_NETEASE_PLAYLIST ?? "")
+	.split(",")
+	.map((item: string) => item.trim())
+	.filter(Boolean)
+	.map((id: string) => ({ id }));
+
+export const neteasePlaylists: NeteasePlaylist[] = [
+	{ id: "https://music.163.com/playlist?id=6855919858" },
+	...extraPlaylists,
+];
+
+export const musicTracks: MusicTrack[] = [];
 
 export const comments = {
 	enabled: (import.meta.env.PUBLIC_GISCUS_ENABLED ?? "1") !== "0",
