@@ -17,7 +17,7 @@ interface Author {
 }
 
 interface PlatformAccount {
-	platform: "x" | "gmail" | "bilibili" | "douyin" | "qq";
+	platform: "github" | "x" | "gmail" | "bilibili" | "douyin" | "qq";
 	name: string;
 	handle?: string;
 	href?: string;
@@ -44,6 +44,12 @@ export const blogLinks: BlogLink[] = [
 ];
 
 export const platformAccounts: PlatformAccount[] = [
+	{
+		platform: "github",
+		name: "GitHub",
+		handle: "@bluepillowman",
+		href: "https://github.com/bluepillowman",
+	},
 	{
 		platform: "x",
 		name: "X",

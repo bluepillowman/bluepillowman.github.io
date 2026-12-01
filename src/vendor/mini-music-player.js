@@ -51,11 +51,17 @@ const EQ_PRESETS = [
   { id: 'electronic', name: '电子 (Electronic)', gains: [6, 4, 1, -1, -2, 0, 2, 4, 5, 5.5] }
 ];
 
+let _dynamicMusicStyleEl = document.getElementById('dynamic-music-style');
+
 /* 加载CSS样式表 */
 (function () {
-    if (document.getElementById('dynamic-music-style')) return;
+    if (_dynamicMusicStyleEl) {
+        _dynamicMusicStyleEl.setAttribute('data-swup-theme', '');
+        return;
+    }
     const style = document.createElement('style');
     style.id = 'dynamic-music-style';
+    style.setAttribute('data-swup-theme', '');
     style.textContent = `
     .music,.music *,.expand-panel,.expand-panel *,.music-context-menu,.music-context-menu *,.music-toggle-btn,.music-toggle-btn *{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;}
     .music button:focus,.music button:active,.music [role="button"]:focus,.music [role="button"]:active,.expand-panel button:focus,.expand-panel button:active,.expand-panel [role="button"]:focus,.expand-panel [role="button"]:active,.music-context-menu button:focus,.music-context-menu button:active,.music-context-menu [role="button"]:focus,.music-context-menu [role="button"]:active{outline:none;}
@@ -225,6 +231,7 @@ const EQ_PRESETS = [
     .ep-tooltip.place-bottom::after{top:auto;bottom:100%;border-top:none;border-bottom:8px solid rgba(255,255,255,0.92);}
     `;
     document.head.appendChild(style);
+    _dynamicMusicStyleEl = style;
 })();
 
 /* 加载HTML结构 */
@@ -250,7 +257,7 @@ const EQ_PRESETS = [
                 </g>
             </svg>
         </div>
-        <button class="lock-btn" title="锁定播放器"><svg width="800px" height="800px" viewBox="-2.5 0 17 17" id="meteor-icon-kit__solid-lock-open-s" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M1.5 7.063V5C1.5 2.51472 3.51472 0.5 6 0.5C8.4853 0.5 10.5 2.51472 10.5 5H7.5C7.5 4.17157 6.8284 3.5 6 3.5C5.1716 3.5 4.5 4.17157 4.5 5V7H10C11.1046 7 12 7.8954 12 9V15C12 16.1046 11.1046 17 10 17H2C0.89543 17 0 16.1046 0 15V9C0 8.0681 0.63739 7.285 1.5 7.063zM6 10C5.4477 10 5 10.4477 5 11V13C5 13.5523 5.4477 14 6 14C6.5523 14 7 13.5523 7 13V11C7 10.4477 6.5523 10 6 10z" fill="#758CA3"/></svg></button>
+        <button class="lock-btn" title="锁定播放器"><svg width="16" height="16" viewBox="-2.5 0 17 17" id="meteor-icon-kit__solid-lock-open-s" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M1.5 7.063V5C1.5 2.51472 3.51472 0.5 6 0.5C8.4853 0.5 10.5 2.51472 10.5 5H7.5C7.5 4.17157 6.8284 3.5 6 3.5C5.1716 3.5 4.5 4.17157 4.5 5V7H10C11.1046 7 12 7.8954 12 9V15C12 16.1046 11.1046 17 10 17H2C0.89543 17 0 16.1046 0 15V9C0 8.0681 0.63739 7.285 1.5 7.063zM6 10C5.4477 10 5 10.4477 5 11V13C5 13.5523 5.4477 14 6 14C6.5523 14 7 13.5523 7 13V11C7 10.4477 6.5523 10 6 10z" fill="#758CA3"/></svg></button>
         <div class="music-info">
             <div class="info-texts">
                 <div class="song-title">加载中...</div>
@@ -1426,6 +1433,7 @@ function setPlayBtn(paused, loading) {
         if (!document.getElementById('music-loader-style')) {
             const style = document.createElement('style');
             style.id = 'music-loader-style';
+            style.setAttribute('data-swup-theme', '');
             style.textContent = `
             @keyframes spin-loader {
                 0% { transform: rotate(0);}
@@ -3105,6 +3113,12 @@ initEQPresetUI();
 autoLoadEQPresetFromConfig();
 
 window.__bluedreamMiniMusic = {
+    ensureStyles() {
+        if (_dynamicMusicStyleEl && !_dynamicMusicStyleEl.isConnected) {
+            document.head.appendChild(_dynamicMusicStyleEl);
+        }
+        updateSongTitleScroll();
+    },
     setLoading(label) {
         if (songs.length) return;
         setSongTitleText(label || '正在同步歌单...');

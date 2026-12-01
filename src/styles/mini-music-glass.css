@@ -11,7 +11,7 @@
     --mini-accent-bright: #a7d5ff;
 }
 
-.blog-home.has-music-island #navbar-wrapper {
+.has-music-island #navbar-wrapper {
     position: fixed;
     inset: 0 0 auto;
     width: min(100%, var(--page-width));
@@ -21,7 +21,13 @@
 }
 
 @media (min-width: 768px) {
-    .blog-home.has-music-island #navbar-wrapper { padding-inline: 1rem; }
+    .has-music-island #navbar-wrapper { padding-inline: 1rem; }
+}
+
+@media (min-width: 1024px) {
+    body.has-music-island:not(.blog-home) #sidebar-sticky {
+        top: 5.25rem;
+    }
 }
 
 #bluedream-mini-music {

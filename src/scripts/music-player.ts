@@ -23,6 +23,7 @@ interface RemotePlaylistFolder {
 }
 
 interface MiniMusicController {
+	ensureStyles?(): void;
 	setLoading(label?: string): void;
 	setEmptyError(label?: string): void;
 	appendRemoteTracks(
@@ -131,7 +132,7 @@ if (host && music && drawer && expand && audio) {
 	broadcastMusicState();
 
 	document.addEventListener("swup:page:view", () => {
-		if (!document.body.classList.contains("blog-home")) audio.pause();
+		window.__bluedreamMiniMusic?.ensureStyles?.();
 	});
 
 	if (play) installMusicIsland(host, music, drawer, audio, play);
@@ -436,6 +437,7 @@ function installMusicIsland(
 	let frame = 0;
 	const syncVisibility = () => {
 		frame = 0;
+		const isHome = document.body.classList.contains("blog-home");
 		const player = mobileBarHidden() ? mobileToggle : music;
 		const drawerBottom = drawer.classList.contains("open")
 			? drawer.getBoundingClientRect().bottom
@@ -445,17 +447,21 @@ function installMusicIsland(
 			drawerBottom,
 		);
 		const show =
-			document.body.classList.contains("blog-home") &&
-			window.scrollY > 0 &&
-			playerBottom <= navbarRow.offsetHeight;
-		island.hidden = !show;
-		document.body.classList.toggle("has-music-island", show);
+			!isHome || (window.scrollY > 0 && playerBottom <= navbarRow.offsetHeight);
+		if (island.hidden === show) island.hidden = !show;
+		if (document.body.classList.contains("has-music-island") !== show) {
+			document.body.classList.toggle("has-music-island", show);
+		}
 	};
 	const schedule = () => {
 		if (!frame) frame = requestAnimationFrame(syncVisibility);
 	};
 
 	const layoutObserver = new MutationObserver(schedule);
+	layoutObserver.observe(document.body, {
+		attributes: true,
+		attributeFilter: ["class"],
+	});
 	layoutObserver.observe(music, {
 		attributes: true,
 		attributeFilter: ["class"],
@@ -477,6 +483,14 @@ function installMusicIsland(
 		else audio.pause();
 	});
 	returnButton.addEventListener("click", () => {
+		if (!document.body.classList.contains("blog-home")) {
+			const homeLink =
+				navbar?.querySelector<HTMLAnchorElement>(".navbar-brand");
+			if (homeLink) {
+				homeLink.click();
+				return;
+			}
+		}
 		const reduced = window.matchMedia(
 			"(prefers-reduced-motion: reduce)",
 		).matches;
