@@ -20,197 +20,290 @@ const avatarSrc = author.avatar
 		: "";
 const fallbackAvatar = author.github ? githubAvatar(author.github) : undefined;
 
-const messageLines = [
-	"对我好疏远是怎么啦(｡･ω･｡)",
-	"有时很冷漠是怎么啦(>﹏_<)",
-	"说什么让你不开心吗？",
-	"我怕你不再问我怎么啦(´･ω･`)",
-	"以后都不关心我怎么啦(；´Д`A",
-	"告诉我她现在是怎么啦^_^;",
-	"那世界是为你才变的吗？",
+const MESSAGES = [
+	[
+		"对我好疏远是怎么啦(｡･ω･｡)",
+		"有时很冷漠是怎么啦(>﹏_<)",
+		"说什么让你不开心吗？",
+		"我怕你不再问我怎么啦(´･ω･`)",
+		"以后都不关心我怎么啦(；´Д`A",
+		"告诉我她现在是怎么啦^_^;",
+		"那世界是为你才变的吗？",
+	].join("\n"),
+	"任何分开都是有预兆的喵。越聊越少的天，不愿回的消息， 不分享日常，越流越多的眼泪，在你态度变了的时候， 我就知道我们已经走不远了喵。",
+	"没有人觉得很恐怖吗 我居然就这样自娱自乐的度过了自己的人生 表演型人格全演给自己看了 幻想一些伤情的片段独自难受 实际上对方只觉得你谁啊？有时候我都不知道自己是真伤心还是假伤心 好像给自己演爽了就行了",
+	"神病得久了就会沉迷于得病的感觉，生病就可以不用承受那么多的压力，包括落下的学业，荒废的人生，糟糕的身体，一切的一切貌似都可以用病搪塞过去了。",
 ];
 ---
 
-<div class="author-widget">
-    <details class="author-menu" id="author-menu">
-        <summary class="author-summary">
-            {avatarSrc
-                ? <img src={avatarSrc} width="36" height="36" alt="" onerror={fallbackAvatar ? `if(!this.dataset.fb){this.dataset.fb='1';this.src='${fallbackAvatar}'}` : undefined} />
-                : <span class="author-icon"><Icon name="fa6-brands:github" /></span>}
-            <span class="author-name">
-                <strong>{author.name || author.github || "站主资料"}</strong>
-                {author.signature && <span>{author.signature}</span>}
-            </span>
-        </summary>
-        <div class="author-panel">
-            <dl>
-                {fields.map(([label, value]) => value && (
-                    <div>
-                        <dt>{label}</dt>
-                        <dd>{label === "GitHub"
-                            ? <a href={`https://github.com/${encodeURIComponent(value)}`} target="_blank" rel="noopener noreferrer">{value}</a>
-                            : value}</dd>
-                    </div>
-                ))}
-            </dl>
-            {!fields.some(([, value]) => value) && <p>GitHub 头像、签名、大学和专业待补充。</p>}
-        </div>
-    </details>
-    <div class="author-message-anchor" data-pagefind-ignore>
-        <p class="author-message liquid-card">{messageLines.map((line) => <span>{line}</span>)}</p>
-    </div>
+<div
+	class="author-widget"
+	data-author-widget
+	data-messages={JSON.stringify(MESSAGES)}
+>
+	<details class="author-menu" id="author-menu">
+		<summary class="author-summary">
+			{avatarSrc
+				? <img src={avatarSrc} width="36" height="36" alt="" onerror={fallbackAvatar ? `if(!this.dataset.fb){this.dataset.fb='1';this.src='${fallbackAvatar}'}` : undefined} />
+				: <span class="author-icon"><Icon name="fa6-brands:github" /></span>}
+			<span class="author-name">
+				<strong>{author.name || author.github || "站主资料"}</strong>
+				{author.signature && <span>{author.signature}</span>}
+			</span>
+		</summary>
+		<div class="author-panel">
+			<dl>
+				{fields.map(([label, value]) => value && (
+					<div>
+						<dt>{label}</dt>
+						<dd>{label === "GitHub"
+							? <a href={`https://github.com/${encodeURIComponent(value)}`} target="_blank" rel="noopener noreferrer">{value}</a>
+							: value}</dd>
+					</div>
+				))}
+			</dl>
+			{!fields.some(([, value]) => value) && <p>GitHub 头像、签名、大学和专业待补充。</p>}
+		</div>
+	</details>
+	<div class="author-message-anchor" data-pagefind-ignore>
+		<p class="author-message liquid-card" data-author-message>{MESSAGES[0]}</p>
+	</div>
 </div>
 
 <style>
-    .author-widget, .author-menu { position: relative; }
+	.author-widget, .author-menu { position: relative; }
 
-    .author-widget {
-        --avatar-size: 2.25rem;
-        --profile-padding: .45rem;
-        --message-background: var(--card-bg);
-    }
+	.author-widget {
+		--avatar-size: 2.25rem;
+		--profile-padding: .45rem;
+		--message-background: var(--card-bg);
+	}
 
-    .author-summary {
-        min-height: 44px;
-        display: flex;
-        align-items: center;
-        gap: .6rem;
-        padding: .25rem var(--profile-padding);
-        border-radius: .65rem;
-        color: inherit;
-        cursor: pointer;
-        list-style: none;
-    }
-    .author-summary::-webkit-details-marker { display: none; }
-    .author-summary:hover, .author-menu[open] .author-summary { background: var(--btn-plain-bg-hover); }
-    .author-summary img, .author-icon {
-        flex: none;
-        display: grid;
-        place-items: center;
-        width: var(--avatar-size);
-        height: var(--avatar-size);
-        border-radius: 50%;
-        background: var(--btn-regular-bg);
-        object-fit: cover;
-    }
-    .author-icon { font-size: 1.35rem; }
-    .author-name {
-        max-width: 10rem;
-        display: grid;
-        gap: .15rem;
-        line-height: 1.2;
-    }
-    .author-name span {
-        color: var(--btn-content);
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        font-size: .82rem;
-    }
-    .author-panel {
-        position: absolute;
-        z-index: 60;
-        top: calc(100% + .55rem);
-        right: 0;
-        width: min(19rem, calc(100vw - 2rem));
-        padding: 1rem 1.15rem;
-        border-radius: .8rem;
-        color: inherit;
-    }
-    .author-panel dl:empty { display: none; }
-    .author-panel dl div { display: grid; grid-template-columns: 4rem 1fr; gap: .6rem; margin-block: .45rem; }
-    .author-panel dt { font-weight: 700; }
-    .author-panel dd { overflow-wrap: anywhere; }
-    .author-panel a { text-decoration: underline; }
+	.author-summary {
+		min-height: 44px;
+		display: flex;
+		align-items: center;
+		gap: .6rem;
+		padding: .25rem var(--profile-padding);
+		border-radius: .65rem;
+		color: inherit;
+		cursor: pointer;
+		list-style: none;
+	}
+	.author-summary::-webkit-details-marker { display: none; }
+	.author-summary:hover, .author-menu[open] .author-summary { background: var(--btn-plain-bg-hover); }
+	.author-summary img, .author-icon {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: var(--avatar-size);
+		height: var(--avatar-size);
+		border-radius: 50%;
+		background: var(--btn-regular-bg);
+		object-fit: cover;
+	}
+	.author-icon { font-size: 1.35rem; }
+	.author-name {
+		max-width: 10rem;
+		display: grid;
+		gap: .15rem;
+		line-height: 1.2;
+	}
+	.author-name span {
+		color: var(--btn-content);
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		font-size: .82rem;
+	}
+	.author-panel {
+		position: absolute;
+		z-index: 60;
+		top: calc(100% + .55rem);
+		right: 0;
+		width: min(19rem, calc(100vw - 2rem));
+		padding: 1rem 1.15rem;
+		border-radius: .8rem;
+		color: inherit;
+	}
+	.author-panel dl:empty { display: none; }
+	.author-panel dl div { display: grid; grid-template-columns: 4rem 1fr; gap: .6rem; margin-block: .45rem; }
+	.author-panel dt { font-weight: 700; }
+	.author-panel dd { overflow-wrap: anywhere; }
+	.author-panel a { text-decoration: underline; }
 
-    .author-message-anchor {
-        position: absolute;
-        z-index: 55;
-        inset: calc(100% + 1.05rem) 0 auto;
-        display: flex;
-        justify-content: flex-end;
-        opacity: 0;
-        visibility: hidden;
-        transform: translateY(-6px);
-        transition: opacity 180ms ease, transform 180ms ease, visibility 180ms ease;
-        pointer-events: none;
-    }
+	.author-message-anchor {
+		position: absolute;
+		z-index: 55;
+		inset: calc(100% + 1.05rem) 0 auto;
+		display: flex;
+		justify-content: flex-end;
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(-6px);
+		transition: opacity 180ms ease, transform 180ms ease, visibility 180ms ease;
+		pointer-events: none;
+	}
 
-    .author-message-anchor::before,
-    .author-message-anchor::after {
-        content: "";
-        position: absolute;
-        z-index: 1;
-        left: calc(var(--profile-padding) + var(--avatar-size) / 2);
-        translate: -50% 0;
-        clip-path: polygon(50% 0, 100% 100%, 0 100%);
-    }
+	.author-message-anchor::before,
+	.author-message-anchor::after {
+		content: "";
+		position: absolute;
+		z-index: 1;
+		left: calc(var(--profile-padding) + var(--avatar-size) / 2);
+		translate: -50% 0;
+		clip-path: polygon(50% 0, 100% 100%, 0 100%);
+	}
 
-    .author-message-anchor::before {
-        bottom: calc(100% - 1px);
-        width: 1.1rem;
-        height: .8rem;
-        background: var(--liquid-rim-faint);
-    }
+	.author-message-anchor::before {
+		bottom: calc(100% - 1px);
+		width: 1.1rem;
+		height: .8rem;
+		background: var(--liquid-rim-faint);
+	}
 
-    .author-message-anchor::after {
-        bottom: calc(100% - 2px);
-        width: .94rem;
-        height: .71rem;
-        background: var(--message-background);
-    }
+	.author-message-anchor::after {
+		bottom: calc(100% - 2px);
+		width: .94rem;
+		height: .71rem;
+		background: var(--message-background);
+	}
 
-    .author-message {
-        flex: none;
-        width: min(17.5rem, calc(100vw - 2rem));
-        margin: 0;
-        padding: .9rem 1.15rem;
-        font-size: 1rem;
-        line-height: 1.5;
-        overflow-wrap: anywhere;
-        pointer-events: none;
-    }
+	.author-message {
+		flex: none;
+		width: min(17.5rem, calc(100vw - 2rem));
+		min-height: calc(1.5em + 1.8rem);
+		margin: 0;
+		padding: .9rem 1.15rem;
+		font-size: 1rem;
+		line-height: 1.5;
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+		pointer-events: none;
+	}
 
-    .author-message span { display: block; }
+	.author-widget:hover .author-menu:not([open]) + .author-message-anchor,
+	.author-menu:not([open]):has(.author-summary:focus-visible) + .author-message-anchor {
+		opacity: 1;
+		visibility: visible;
+		transform: none;
+	}
 
-    .author-widget:hover .author-menu:not([open]) + .author-message-anchor,
-    .author-menu:not([open]):has(.author-summary:focus-visible) + .author-message-anchor {
-        opacity: 1;
-        visibility: visible;
-        transform: none;
-    }
+	.author-menu[open] + .author-message-anchor,
+	:global(#navbar:has(:is(#search-panel, #nav-menu-panel, #display-setting):not(.float-panel-closed))) .author-message-anchor {
+		opacity: 0;
+		visibility: hidden;
+	}
 
-    .author-menu[open] + .author-message-anchor,
-    :global(#navbar:has(:is(#search-panel, #nav-menu-panel, #display-setting):not(.float-panel-closed))) .author-message-anchor {
-        opacity: 0;
-        visibility: hidden;
-    }
+	@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+		.author-widget { --message-background: var(--liquid-menu); }
+	}
 
-    @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-        .author-widget { --message-background: var(--liquid-menu); }
-    }
+	@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+		.author-widget { --message-background: var(--card-bg); }
+	}
 
-    @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-        .author-widget { --message-background: var(--card-bg); }
-    }
-
-    @media (max-width: 1023px) {
-        .author-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    }
+	@media (max-width: 1023px) {
+		.author-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+	}
 </style>
 
 <script>
-    const menu = document.querySelector<HTMLDetailsElement>("#author-menu");
-    if (menu && !menu.dataset.ready) {
-        menu.dataset.ready = "1";
-        document.addEventListener("click", (event) => {
-            if (event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
-        });
-        menu.addEventListener("keydown", (event) => {
-            if (event.key === "Escape" && menu.open) {
-                menu.open = false;
-                menu.querySelector("summary")?.focus();
-            }
-        });
-    }
+	const widget = document.querySelector<HTMLElement>("[data-author-widget]");
+	const menu = widget?.querySelector<HTMLDetailsElement>("#author-menu");
+	const summary = menu?.querySelector("summary");
+	const bubble = widget?.querySelector<HTMLElement>("[data-author-message]");
+
+	if (widget && menu && bubble && !widget.dataset.ready) {
+		widget.dataset.ready = "1";
+
+		let messages: string[] = [];
+		try {
+			const parsed: unknown = JSON.parse(widget.dataset.messages || "[]");
+			if (Array.isArray(parsed)) {
+				messages = parsed.filter(
+					(item): item is string => typeof item === "string" && item.length > 0,
+				);
+			}
+		} catch {
+			messages = [];
+		}
+
+		let lastIndex = -1;
+		let typeTimer = 0;
+
+		const pickRandomMessage = (): string => {
+			if (!messages.length) return bubble.textContent || "";
+			let nextIndex = Math.floor(Math.random() * messages.length);
+			if (messages.length > 1 && nextIndex === lastIndex) {
+				nextIndex =
+					(lastIndex + 1 + Math.floor(Math.random() * (messages.length - 1))) %
+					messages.length;
+			}
+			lastIndex = nextIndex;
+			return messages[nextIndex];
+		};
+
+		const stopTyping = () => {
+			window.clearTimeout(typeTimer);
+			typeTimer = 0;
+		};
+
+		const startTyping = () => {
+			stopTyping();
+			if (menu.open) return;
+			const text = pickRandomMessage();
+			if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+				bubble.textContent = text;
+				return;
+			}
+
+			const chars = Array.from(text);
+			if (!chars.length) {
+				bubble.textContent = "";
+				return;
+			}
+
+			let cursor = 1;
+			bubble.textContent = chars.slice(0, cursor).join("");
+
+			const step = () => {
+				if (cursor >= chars.length || menu.open) {
+					typeTimer = 0;
+					return;
+				}
+				const ch = chars[cursor - 1];
+				const delay = "，。？！；\n".includes(ch) ? 110 : 42;
+				typeTimer = window.setTimeout(() => {
+					cursor += 1;
+					bubble.textContent = chars.slice(0, cursor).join("");
+					step();
+				}, delay);
+			};
+
+			step();
+		};
+
+		widget.addEventListener("mouseenter", startTyping);
+		widget.addEventListener("mouseleave", stopTyping);
+		summary?.addEventListener("focus", () => {
+			if (!menu.open) startTyping();
+		});
+		summary?.addEventListener("blur", stopTyping);
+		menu.addEventListener("toggle", () => {
+			if (menu.open) stopTyping();
+		});
+
+		document.addEventListener("click", (event) => {
+			if (event.target instanceof Node && !menu.contains(event.target)) {
+				menu.open = false;
+			}
+		});
+		menu.addEventListener("keydown", (event) => {
+			if (event.key === "Escape" && menu.open) {
+				menu.open = false;
+				summary?.focus();
+			}
+		});
+	}
 </script>
