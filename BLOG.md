@@ -1,6 +1,6 @@
 # BlueDream 维护说明
 
-博客使用 Astro 和开源主题 Fuwari，部署地址为 `https://bluepillowman.github.io/`。模板原有的 Markdown 示例存放在 `docs/fuwari-examples/`。
+博客使用 Astro 和开源主题 Fuwari，部署在自定义域名 `https://bluedream.pro/`（GitHub Pages，`bluepillowman.github.io` 会 301 跳转到这里）。模板原有的 Markdown 示例存放在 `docs/fuwari-examples/`。
 
 ## 本地预览
 
@@ -33,8 +33,8 @@ corepack pnpm preview
 
 ## 留言系统（Giscus）
 
-评论存储于公开仓库 `bluepillowman/pillow-dream-comments` 的 Discussions（General 分类），输入框和讨论卡片使用 `public/giscus/glass-light.css` 与 `public/giscus/glass-dark.css` 液态玻璃定制主题。`src/blog-settings.ts` 默认启用 Giscus；如需临时关闭，可在环境变量中设置 `PUBLIC_GISCUS_ENABLED=0`。部署时将 `SITE_URL` 设为 `https://bluepillowman.github.io/`。
+评论存储于公开仓库 `bluepillowman/pillow-dream-comments` 的 Discussions（General 分类），输入框和讨论卡片使用 `public/giscus/glass-light.css` 与 `public/giscus/glass-dark.css` 液态玻璃定制主题。`src/blog-settings.ts` 默认启用 Giscus；如需临时关闭，可在环境变量中设置 `PUBLIC_GISCUS_ENABLED=0`。部署时将 `SITE_URL` 设为 `https://bluedream.pro/`。
 
 ## GitHub Pages 自动部署
 
-推送到源码仓库 `bluepillowman/bluepillowman.github.io` 的 `main` 分支后，`.github/workflows/deploy.yml` 会自动安装依赖、构建含 Pagefind 搜索索引的 `./dist` 产物，并发布到 `https://bluepillowman.github.io/`。
+推送到源码仓库 `bluepillowman/bluepillowman.github.io` 的 `main` 分支后，`.github/workflows/deploy.yml` 会自动安装依赖、构建含 Pagefind 搜索索引的 `./dist` 产物，并发布到 `https://bluedream.pro/`。

@@ -65,6 +65,6 @@ jobs:
 
       - name: Run Astro Build
         env:
-          SITE_URL: https://bluepillowman.github.io/
+          SITE_URL: https://bluedream.pro/
           PUBLIC_GISCUS_ENABLED: "1"
         run: pnpm build

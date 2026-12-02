@@ -26,7 +26,7 @@ import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-cop
 
 // https://astro.build/config
 export default defineConfig({
-	site: process.env.SITE_URL ?? "https://bluepillowman.github.io/",
+	site: process.env.SITE_URL ?? "https://bluedream.pro/",
 	base: "/",
 	trailingSlash: "always",
 	devToolbar: {
