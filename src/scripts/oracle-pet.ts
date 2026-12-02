@@ -100,6 +100,33 @@ const PET_DEFINITIONS: PetDefinition[] = [
 		],
 	},
 	{
+		id: "miku",
+		label: "MIKU",
+		ariaLabel:
+			"电子歌姬像素伙伴 MIKU，可拖拽到进度条唱歌看歌词、弹全息琴键或叠叠乐",
+		spriteFile: "miku-sheet.png",
+		frameSize: 32,
+		desktopSize: 96,
+		mobileSize: 64,
+		kindStyle: "humanoid",
+		hasEmote: true,
+		emoteOffsetDesktop: [62, -6],
+		emoteOffsetMobile: [42, -4],
+		seatOffsetDesktop: 12,
+		seatOffsetMobile: 8,
+		defaultVx: -20,
+		defaultFacing: -1,
+		startOffsetX: 184,
+		lines: [
+			"01 号电子歌姬 MIKU 报到，今天想听什么歌？♪",
+			"把我拖到播放中的进度条上，我来给你伴唱显示歌词哦~",
+			"葱色声波调音完毕 ★ 随时准备开演！",
+			"试着把我和 NAVI 一起叠在浮游机上吧！",
+			"复制页面代码时，我会拿出全息合成器伴奏哦 ♪",
+			"连续点四下解锁全息演唱会极光模式！",
+		],
+	},
+	{
 		id: "pod",
 		label: "POD",
 		ariaLabel: "黑曜棱镜浮游机 POD，可拖拽到进度条上伴奏、叠叠乐或点击互动",
@@ -292,6 +319,8 @@ class BlogOraclePet extends HTMLElement {
 		const spriteSources = PET_DEFINITIONS.map((def) => {
 			if (def.id === "navi" && this.dataset.naviSrc)
 				return this.dataset.naviSrc;
+			if (def.id === "miku" && this.dataset.mikuSrc)
+				return this.dataset.mikuSrc;
 			if (def.id === "pod" && this.dataset.podSrc) return this.dataset.podSrc;
 			return `${petBase}${def.spriteFile}`;
 		});
@@ -437,16 +466,24 @@ class BlogOraclePet extends HTMLElement {
 		}
 	}
 
+	private getPreferredSpeakerId(): string | null {
+		for (const id of ["navi", "miku"]) {
+			if (this.isActorVisible(id)) return id;
+		}
+		return this.getFirstVisibleActorId();
+	}
+
 	private syncInitialMusicState() {
 		const audio = document.getElementById("bluedream-player-audio");
 		if (audio instanceof HTMLAudioElement) {
 			const isPlaying = !audio.paused && !audio.ended;
 			if (isPlaying) {
 				this.musicPlaying = true;
-				const navi = this.actors.get("navi");
-				if (navi) {
-					navi.state = "listen";
-					navi.vx = 0;
+				for (const actor of this.actorList) {
+					if (actor.def.kindStyle === "humanoid") {
+						actor.state = "listen";
+						actor.vx = 0;
+					}
 				}
 			}
 		}
@@ -479,27 +516,29 @@ class BlogOraclePet extends HTMLElement {
 			this.pauseDropTimer = 0;
 		}
 
-		const navi = this.actors.get("navi");
 		if (nextPlaying && !this.musicPlaying) {
 			this.musicPlaying = true;
 			this.idleSeconds = 0;
-			if (navi && !navi.dragging && !navi.perchedOnProgress && navi.y >= -2) {
-				navi.state = "listen";
-				navi.vx = 0;
-				navi.scaleX = 1.08;
-				navi.scaleY = 0.92;
+			for (const actor of this.actorList) {
+				if (
+					actor.def.kindStyle === "humanoid" &&
+					!actor.dragging &&
+					!actor.perchedOnProgress &&
+					actor.y >= -2
+				) {
+					actor.state = "listen";
+					actor.vx = 0;
+					actor.scaleX = 1.08;
+					actor.scaleY = 0.92;
+				}
 			}
-			if (
-				!this.isResting() &&
-				!this.hasPerchedActors() &&
-				navi &&
-				this.isActorVisible("navi")
-			) {
+			const speaker = this.getPreferredSpeakerId();
+			if (!this.isResting() && !this.hasPerchedActors() && speaker) {
 				this.say(
 					nextTitle
 						? `♪ 正在跟着节奏听歌：${nextTitle}`
 						: "耳机频道已同步，一起听歌吧 ♪",
-					"navi",
+					speaker,
 				);
 			}
 			this.refreshLyricFromPlayer();
@@ -508,16 +547,12 @@ class BlogOraclePet extends HTMLElement {
 		}
 
 		if (nextPlaying && trackChanged) {
-			if (!this.isResting() && !this.hasPerchedActors() && navi) {
-				const speaker = this.isActorVisible("navi")
-					? "navi"
-					: this.getFirstVisibleActorId();
-				if (speaker) {
-					this.say(
-						nextTitle ? `♪ 切歌啦：${nextTitle}` : "♪ 切换到下一首",
-						speaker,
-					);
-				}
+			const speaker = this.getPreferredSpeakerId();
+			if (!this.isResting() && !this.hasPerchedActors() && speaker) {
+				this.say(
+					nextTitle ? `♪ 切歌啦：${nextTitle}` : "♪ 切换到下一首",
+					speaker,
+				);
 			}
 			this.refreshLyricFromPlayer();
 			return;
@@ -525,9 +560,11 @@ class BlogOraclePet extends HTMLElement {
 
 		if (!nextPlaying && this.musicPlaying) {
 			this.musicPlaying = false;
-			if (navi && navi.state === "listen") {
-				navi.state = "idle";
-				navi.stateTimer = 2;
+			for (const actor of this.actorList) {
+				if (actor.def.kindStyle === "humanoid" && actor.state === "listen") {
+					actor.state = "idle";
+					actor.stateTimer = 2;
+				}
 			}
 			if (this.hasPerchedActors()) {
 				window.clearTimeout(this.pauseDropTimer);
@@ -560,9 +597,7 @@ class BlogOraclePet extends HTMLElement {
 
 	private handleMusicError = () => {
 		if (this.isResting()) return;
-		const speakerId = this.isActorVisible("navi")
-			? "navi"
-			: this.getFirstVisibleActorId();
+		const speakerId = this.getPreferredSpeakerId();
 		if (!speakerId) return;
 		const actor = this.actors.get(speakerId);
 		if (actor) this.showActorEmote(actor, "sweat", 2.4);
@@ -847,11 +882,38 @@ class BlogOraclePet extends HTMLElement {
 			: Math.round(base.displayHeight * 0.78);
 	}
 
+	private stackDepth(actor: PetActor): number {
+		let depth = 0;
+		let cur: PetActor | undefined = actor;
+		const seen = new Set<string>();
+		while (cur?.carrier && !seen.has(cur.id)) {
+			seen.add(cur.id);
+			cur = this.actors.get(cur.carrier);
+			if (cur) depth += 1;
+		}
+		return depth;
+	}
+
+	private wouldCreateStackCycle(
+		riderId: string,
+		candidateBaseId: string,
+	): boolean {
+		let curId: string | null = candidateBaseId;
+		const seen = new Set<string>();
+		while (curId && !seen.has(curId)) {
+			if (curId === riderId) return true;
+			seen.add(curId);
+			curId = this.actors.get(curId)?.carrier ?? null;
+		}
+		return false;
+	}
+
 	private tryStack(actor: PetActor): boolean {
 		const actorCenter = actor.x + actor.displayWidth / 2;
 		for (const base of this.actorList) {
 			if (base.id === actor.id || !this.isActorVisible(base.id)) continue;
 			if (base.dragging || base.perchedOnProgress) continue;
+			if (this.wouldCreateStackCycle(actor.id, base.id)) continue;
 
 			const baseCenter = base.x + base.displayWidth / 2;
 			const stackHeight = this.stackHeightFor(base);
@@ -876,7 +938,11 @@ class BlogOraclePet extends HTMLElement {
 			base.scaleY = 0.86;
 			this.showActorEmote(actor, "love", 2.2);
 			this.say(
-				actor.id === "navi" ? "高空棱镜视野已锁定 ★" : "浮游机顶层承托稳定！",
+				actor.id === "navi"
+					? "高空棱镜视野已锁定 ★"
+					: actor.id === "miku"
+						? "站上最高舞台啦 ♪"
+						: "浮游机顶层承托稳定！",
 				actor.id,
 			);
 			this.renderPositions();
@@ -963,40 +1029,45 @@ class BlogOraclePet extends HTMLElement {
 		if (this.isResting()) return;
 		this.idleSeconds = 0;
 
-		const navi = this.actors.get("navi");
-		const pod = this.actors.get("pod");
-		if (navi && this.isActorVisible("navi")) {
-			this.showActorEmote(navi, "sparkle", 2.4);
-			if (!navi.dragging && !navi.perchedOnProgress) {
-				navi.state = "hack";
-				navi.vx = 0;
-				navi.stateTimer = 4;
-				navi.scaleX = 1.1;
-				navi.scaleY = 0.92;
+		for (const actor of this.actorList) {
+			if (!this.isActorVisible(actor.id)) continue;
+			if (actor.def.kindStyle === "humanoid") {
+				this.showActorEmote(actor, "sparkle", 2.4);
+				if (!actor.dragging && !actor.perchedOnProgress) {
+					actor.state = "hack";
+					actor.vx = 0;
+					actor.stateTimer = 4;
+					actor.scaleX = 1.1;
+					actor.scaleY = 0.92;
+				}
+			} else if (
+				!actor.dragging &&
+				!actor.perchedOnProgress &&
+				actor.carrier === null &&
+				actor.y >= -1
+			) {
+				actor.vy = -85;
+				actor.state = "air";
 			}
-		}
-		if (
-			pod &&
-			this.isActorVisible("pod") &&
-			!pod.dragging &&
-			!pod.perchedOnProgress &&
-			pod.carrier === null &&
-			pod.y >= -1
-		) {
-			pod.vy = -85;
-			pod.state = "air";
 		}
 
 		if (!this.hasPerchedActors()) {
-			const speaker = this.isActorVisible("navi")
-				? "navi"
-				: this.getFirstVisibleActorId();
-			if (speaker) this.say("代码信号已捕获 · 写入棱镜缓存！", speaker);
+			const speaker = this.getPreferredSpeakerId();
+			if (speaker) {
+				this.say(
+					speaker === "miku"
+						? "代码信号捕获 ♪ 全息合成器伴奏启动！"
+						: "代码信号已捕获 · 写入棱镜缓存！",
+					speaker,
+				);
+			}
 		}
 		window.clearTimeout(this.hackBurstTimer);
 		this.hackBurstTimer = window.setTimeout(() => {
-			if (navi && navi.state === "hack") {
-				navi.state = this.musicPlaying ? "listen" : "idle";
+			for (const actor of this.actorList) {
+				if (actor.def.kindStyle === "humanoid" && actor.state === "hack") {
+					actor.state = this.musicPlaying ? "listen" : "idle";
+				}
 			}
 		}, 4000);
 		this.ensureRunning();
@@ -1037,11 +1108,7 @@ class BlogOraclePet extends HTMLElement {
 		if (nextMode !== "off") {
 			this.idleSeconds = 0;
 			const announceTarget =
-				nextMode === "all"
-					? this.isActorVisible("navi")
-						? "navi"
-						: this.getFirstVisibleActorId()
-					: nextMode;
+				nextMode === "all" ? this.getPreferredSpeakerId() : nextMode;
 			const targetActor = announceTarget
 				? this.actors.get(announceTarget)
 				: undefined;
@@ -1301,13 +1368,6 @@ class BlogOraclePet extends HTMLElement {
 			if (actor.carrier) {
 				const base = this.actors.get(actor.carrier);
 				if (base && this.isActorVisible(base.id) && !base.perchedOnProgress) {
-					actor.x = base.x + (base.displayWidth - actor.displayWidth) / 2;
-					actor.y = base.y - this.stackHeightFor(base);
-					actor.facing = base.facing;
-					actor.state =
-						actor.def.kindStyle === "humanoid" && this.musicPlaying
-							? "listen"
-							: "idle";
 					continue;
 				}
 				actor.carrier = null;
@@ -1389,6 +1449,33 @@ class BlogOraclePet extends HTMLElement {
 			if (actor.stateTimer <= 0) {
 				this.pickNextState(actor);
 			}
+		}
+
+		// Second pass for stacked riders sorted by stack depth (supports multi-level stacks cleanly)
+		const riders = this.actorList
+			.filter(
+				(actor) =>
+					this.isActorVisible(actor.id) &&
+					actor.carrier !== null &&
+					!actor.dragging &&
+					!actor.perchedOnProgress,
+			)
+			.sort((a, b) => this.stackDepth(a) - this.stackDepth(b));
+
+		for (const actor of riders) {
+			const base = actor.carrier ? this.actors.get(actor.carrier) : undefined;
+			if (!base || !this.isActorVisible(base.id) || base.perchedOnProgress) {
+				actor.carrier = null;
+				actor.vy = -30;
+				continue;
+			}
+			actor.x = base.x + (base.displayWidth - actor.displayWidth) / 2;
+			actor.y = base.y - this.stackHeightFor(base);
+			actor.facing = base.facing;
+			actor.state =
+				actor.def.kindStyle === "humanoid" && this.musicPlaying
+					? "listen"
+					: "idle";
 		}
 
 		this.drawAll();
@@ -1579,6 +1666,12 @@ class BlogOraclePet extends HTMLElement {
 	private renderPositions() {
 		for (const actor of this.actorList) {
 			if (!this.isActorVisible(actor.id)) continue;
+			const zIndex = actor.dragging
+				? 20
+				: actor.perchedOnProgress
+					? 10
+					: 1 + this.stackDepth(actor);
+			actor.el.style.zIndex = String(zIndex);
 			actor.el.style.transform = `translate3d(${Math.round(actor.x)}px, ${Math.round(actor.y)}px, 0) scale(${actor.scaleX.toFixed(3)}, ${actor.scaleY.toFixed(3)})`;
 		}
 		this.positionHud();
