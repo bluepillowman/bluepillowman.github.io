@@ -22,8 +22,31 @@ interface RemotePlaylistFolder {
 	name: string;
 }
 
+export interface MusicLyricState {
+	playing: boolean;
+	loading: boolean;
+	pureMusic: boolean;
+	line: string;
+	trans: string;
+	lineIndex: number;
+	progress: number;
+	hasDuration: boolean;
+	title: string;
+}
+
+export interface ProgressDropInfo {
+	panelOpen: boolean;
+	barRect: DOMRect | null;
+	wrapRect: DOMRect | null;
+	musicRect: DOMRect | null;
+}
+
 interface MiniMusicController {
 	ensureStyles?(): void;
+	getLyricState?(): MusicLyricState;
+	getProgressDropInfo?(): ProgressDropInfo;
+	setPetDragHover?(active: boolean): void;
+	setPetPerched?(perched: boolean): void;
 	setLoading(label?: string): void;
 	setEmptyError(label?: string): void;
 	appendRemoteTracks(
@@ -99,10 +122,12 @@ if (host && music && drawer && expand && audio) {
 
 	const broadcastMusicState = () => {
 		const playing = !audio.paused && !audio.ended;
+		const loading = !audio.paused && audio.readyState < 2;
 		window.dispatchEvent(
 			new CustomEvent("bluedream:music-state", {
 				detail: {
 					playing,
+					loading,
 					title: songTitle?.dataset.baseText || "",
 				},
 			}),
@@ -113,6 +138,8 @@ if (host && music && drawer && expand && audio) {
 		"play",
 		"playing",
 		"pause",
+		"waiting",
+		"canplay",
 		"ended",
 		"emptied",
 		"error",
@@ -128,6 +155,17 @@ if (host && music && drawer && expand && audio) {
 	host.addEventListener("bluedream:music-error", (event) => {
 		const detail = event instanceof CustomEvent ? event.detail : { title: "" };
 		window.dispatchEvent(new CustomEvent("bluedream:music-error", { detail }));
+	});
+	host.addEventListener("bluedream:music-lyric", (event) => {
+		const detail = event instanceof CustomEvent ? event.detail : null;
+		if (detail) {
+			window.dispatchEvent(
+				new CustomEvent("bluedream:music-lyric", { detail }),
+			);
+		}
+	});
+	host.addEventListener("bluedream:music-panel-closed", () => {
+		window.dispatchEvent(new CustomEvent("bluedream:music-panel-closed"));
 	});
 	broadcastMusicState();
 

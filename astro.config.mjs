@@ -29,6 +29,9 @@ export default defineConfig({
 	site: process.env.SITE_URL ?? "https://bluepillowman.github.io/",
 	base: "/",
 	trailingSlash: "always",
+	devToolbar: {
+		enabled: false,
+	},
 	integrations: [
 		tailwind({
 			nesting: true,

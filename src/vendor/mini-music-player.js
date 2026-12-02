@@ -66,11 +66,11 @@ let _dynamicMusicStyleEl = document.getElementById('dynamic-music-style');
     .music,.music *,.expand-panel,.expand-panel *,.music-context-menu,.music-context-menu *,.music-toggle-btn,.music-toggle-btn *{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;}
     .music button:focus,.music button:active,.music [role="button"]:focus,.music [role="button"]:active,.expand-panel button:focus,.expand-panel button:active,.expand-panel [role="button"]:focus,.expand-panel [role="button"]:active,.music-context-menu button:focus,.music-context-menu button:active,.music-context-menu [role="button"]:focus,.music-context-menu [role="button"]:active{outline:none;}
     .music-box{width:50px;height:50px;overflow:hidden;border-radius:50px;background:rgba(255,255,255,0.25);box-shadow:0 8px 32px 0 rgba(31,38,135,0.37);backdrop-filter:blur(10px) saturate(180%);-webkit-backdrop-filter:blur(10px) saturate(180%);position:relative;flex-shrink:0;}
-    .music{box-sizing:content-box;position:fixed;bottom:45px;left:20px;width:50px;height:50px;background:rgba(255,255,255,0.35);/*box-shadow:0px 0px 0px 1px rgba(80,80,80,0.5);*/box-shadow:0 4px 6px rgba(0, 0, 0, 0.1);border-radius:50px;overflow:hidden;backdrop-filter:blur(30px) saturate(200%);-webkit-backdrop-filter:blur(30px) saturate(200%);border:3px solid rgba(255,255,255,0.8);transition:width 0.5s,background 0.4s,bottom 0.45s cubic-bezier(.4,0,.2,1);display:flex;align-items:center;z-index:999;}
-    .music:hover{width:280px;background:rgba(255,255,255,0.8);box-shadow:0 8px 32px 0 rgba(31,38,135,0.37);}
+    .music{box-sizing:content-box;position:fixed;bottom:45px;left:20px;width:50px;height:48px;background:rgba(255,255,255,0.35);/*box-shadow:0px 0px 0px 1px rgba(80,80,80,0.5);*/box-shadow:0 4px 6px rgba(0, 0, 0, 0.1);border-radius:50px;overflow:visible;backdrop-filter:blur(30px) saturate(200%);-webkit-backdrop-filter:blur(30px) saturate(200%);border:3px solid rgba(255,255,255,0.8);transition:width 0.5s,background 0.4s,bottom 0.45s cubic-bezier(.4,0,.2,1);display:flex;align-items:center;z-index:999;}
+    .music:hover{width:296px;background:rgba(255,255,255,0.8);box-shadow:0 8px 32px 0 rgba(31,38,135,0.37);}
     .music-img{width:50px;height:50px;transition:transform 0.4s linear;}
-    .play-btn{-webkit-tap-highlight-color:transparent;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:28px;height:28px;background:rgba(70, 70, 70, 0.2);border-radius:50%;display:none;align-items:center;justify-content:center;cursor:pointer;}
-    .music-info{display:none;flex-direction:row;align-items:center;height:50px;margin-left:16px;width:206px;overflow:hidden;}
+    .play-btn{-webkit-tap-highlight-color:transparent;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:30px;height:30px;background:rgba(70, 70, 70, 0.28);border-radius:50%;display:none;align-items:center;justify-content:center;cursor:pointer;}
+    .music-info{display:none;flex-direction:row;align-items:center;height:48px;margin-left:12px;padding-right:10px;flex:1 1 0%;min-width:0;width:auto;overflow:hidden;}
     .music-box:hover .play-btn{display:flex!important;}
     .music:hover .music-info{display:flex;}
     .music-box .note-icon{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:35px;height:35px;display:none;pointer-events:none;z-index:2;}
@@ -83,12 +83,12 @@ let _dynamicMusicStyleEl = document.getElementById('dynamic-music-style');
     .song-lyric{font-size:13px;color:#FF9A3D;line-height:22px;font-weight:bold;height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;}
     .song-lyric-anim{display:inline-block;opacity:0;transform:translateY(10px);animation:lyric-fade-move 0.5s cubic-bezier(.4,0,.2,1) forwards;}
     @keyframes lyric-fade-move{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
-    .expand-btn{-webkit-tap-highlight-color:transparent;margin-left:13px;background:var(--mini-accent);color:#fff;border:none;border-radius:16px;padding:6px 9px;cursor:pointer;font-size:13px;height:32px;display:flex;align-items:center;justify-content:center;transition:background 0.2s,transform 0.3s;}
+    .expand-btn{-webkit-tap-highlight-color:transparent;margin-left:10px;background:var(--mini-accent);color:#fff;border:none;border-radius:16px;padding:6px 9px;cursor:pointer;font-size:13px;height:32px;display:flex;align-items:center;justify-content:center;transition:background 0.2s,transform 0.3s;}
     .expand-btn:hover{background:var(--mini-accent-hover);}
     .expand-btn.active{transform:rotate(180deg);}
     .music.panel-open{bottom:var(--music-panel-bottom,150px)!important;transition:left 0.8s cubic-bezier(.4,0,.2,1),bottom 0.45s cubic-bezier(.4,0,.2,1),width 0.5s,background 0.4s;}
     .expand-panel{position:fixed;bottom:20px;left:20px;width:50px;height:0;opacity:0;overflow:hidden;background:rgba(255,255,255,0.80);backdrop-filter:blur(18px) saturate(200%);-webkit-backdrop-filter:blur(18px) saturate(200%);border:3px solid rgba(255,255,255,0.9);border-radius:30px 30px 30px 30px;box-shadow:0 8px 32px 0 rgba(31,38,135,0.37);z-index:998;transition:width 0.45s cubic-bezier(.4,0,.2,1),height 0.45s cubic-bezier(.4,0,.2,1),opacity 0.35s;display:flex;flex-direction:column;box-sizing:border-box;padding:0;}
-    .expand-panel.open{width:287px;height:var(--expand-panel-height,200px);opacity:1;padding:55px 6px 7px;}
+    .expand-panel.open{width:298px;height:var(--expand-panel-height,200px);opacity:1;padding:60px 8px 8px;}
     .ep-lyrics{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;min-height:0;position:relative;--ep-lyric-scroll-duration:320ms;}
     .ep-lyrics.overlay-open .ep-lyric-line,.ep-lyrics.overlay-open .ep-lyric-trans{display:none;}
     .ep-lyric-line{width:100%;text-align:center;/*white-space:nowrap;overflow:hidden;*/text-overflow:ellipsis;transition:all 0.4s cubic-bezier(.4,0,.2,1);padding:2px 0;will-change:transform,opacity;}
@@ -164,17 +164,17 @@ let _dynamicMusicStyleEl = document.getElementById('dynamic-music-style');
     .ep-eq-reset:hover{background:var(--mini-accent-hover);}
     @keyframes img-rotate{0%{transform:rotate(0);}100%{transform:rotate(360deg);}}
     @keyframes img-rotate-reset{from{transform:rotate(var(--img-rotate-angle,0deg));}to{transform:rotate(0deg);}}
-    @media (max-width:600px){.expand-panel{left:-340px;width:50px;transition:left 0.8s cubic-bezier(.4,0,.2,1),width 0.45s cubic-bezier(.4,0,.2,1),height 0.45s cubic-bezier(.4,0,.2,1),opacity 0.35s;}.expand-panel.open{width:50px;}.expand-panel.mobile-show{left:55px!important;width:256px;}.music{bottom:72px;left:-340px;width:50px;min-width:50px;transition:left 0.8s cubic-bezier(.4,0,.2,1),width 1s,bottom 0.45s cubic-bezier(.4,0,.2,1);z-index:9999;background:rgba(255,255,255,0.8);-webkit-box-shadow:0px 0px 0px 1px rgba(80,80,80,0.5);border-radius:50px;overflow:hidden;backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);border:3px solid rgba(255,255,255,0.18);box-shadow:0 8px 32px 0 rgba(31,38,135,0.37);}
+    @media (max-width:600px){.expand-panel{left:-340px;width:50px;transition:left 0.8s cubic-bezier(.4,0,.2,1),width 0.45s cubic-bezier(.4,0,.2,1),height 0.45s cubic-bezier(.4,0,.2,1),opacity 0.35s;}.expand-panel.open{width:50px;}.expand-panel.mobile-show{left:55px!important;width:262px;}.music{bottom:72px;left:-340px;width:50px;min-width:50px;transition:left 0.8s cubic-bezier(.4,0,.2,1),width 1s,bottom 0.45s cubic-bezier(.4,0,.2,1);z-index:9999;background:rgba(255,255,255,0.8);-webkit-box-shadow:0px 0px 0px 1px rgba(80,80,80,0.5);border-radius:50px;overflow:visible;backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);border:3px solid rgba(255,255,255,0.18);box-shadow:0 8px 32px 0 rgba(31,38,135,0.37);}
     .music.expanded{left:55px!important;}
-    .music-info{display:flex!important;width:177px!important;}
+    .music-info{display:flex!important;width:auto!important;flex:1 1 0%;min-width:0;}
     .play-btn,.music-toggle-btn{display:flex!important;}}
     .music-toggle-btn{-webkit-tap-highlight-color:transparent;position:fixed;left:10px;bottom:80px;width:36px;height:36px;background:rgba(255,255,255,0.85);border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,0.15);align-items:center;justify-content:center;cursor:pointer;z-index:10000;display:none;border:none;border:2px rgb(255 255 255 / 90%) solid;backdrop-filter:blur(20px) saturate(300%);-webkit-backdrop-filter:blur(20px) saturate(300%);}
     .music-toggle-btn svg{width:18px;height:18px;}
-    .lock-btn{-webkit-tap-highlight-color:transparent;position:absolute;left:0;transform:translateX(-50%);width:25px;height:25px;/*background:rgba(0,0,0,0.45);*/background:rgb(200 200 200 / 45%);border:none;border-radius:50%;cursor:pointer;color:#fff;font-size:14px;align-items:center;justify-content:center;transition:left 0.3s ease;z-index:1;display:none;box-shadow:inset 0px 0px 15px 1px rgb(161 161 161/50%);overflow:hidden;}
+    .lock-btn{-webkit-tap-highlight-color:transparent;position:absolute;left:0;transform:translateX(-50%);width:25px;height:25px;/*background:rgba(0,0,0,0.45);*/background:rgb(200 200 200 / 45%);border:none;border-radius:50%;cursor:pointer;color:#fff;font-size:14px;align-items:center;justify-content:center;transition:left 0.3s ease;z-index:5;display:none;box-shadow:inset 0px 0px 15px 1px rgb(161 161 161/50%);overflow:hidden;}
     .lock-btn svg{width:16px;height:16px;}
-    .music:hover .lock-btn{display:flex;top:1px;left:65px;}
+    .music:hover .lock-btn{display:flex;top:-11px;left:54px;width:22px;height:22px;}
     @media (min-width:601px){.lock-btn{align-items:center;justify-content:center;}
-    .music.locked{width:280px!important;background:rgba(255,255,255,0.55);backdrop-filter:blur(18px) saturate(500%);-webkit-backdrop-filter:blur(18px) saturate(500%);border:3px solid rgba(255,255,255,0.18);box-shadow:0 8px 32px 0 rgba(31,38,135,0.37);}
+    .music.locked{width:296px!important;background:rgba(255,255,255,0.55);backdrop-filter:blur(18px) saturate(500%);-webkit-backdrop-filter:blur(18px) saturate(500%);border:3px solid rgba(255,255,255,0.18);box-shadow:0 8px 32px 0 rgba(31,38,135,0.37);}
     .music.locked .music-info{display:flex;}
     .music.hover-active{box-shadow:0 8px 32px 0 rgba(31,38,135,0.37);}
     .music.hover-active .music-info{display:flex;}}
@@ -217,13 +217,13 @@ let _dynamicMusicStyleEl = document.getElementById('dynamic-music-style');
     .ep-eq-slider:focus::-ms-thumb{box-shadow:0 0 0 4px rgb(var(--mini-accent-rgb) / 0.2);}
     .is-mobile-device .expand-panel{left:-340px;width:50px;transition:left 0.8s cubic-bezier(.4,0,.2,1),width 0.45s cubic-bezier(.4,0,.2,1),height 0.45s cubic-bezier(.4,0,.2,1),opacity 0.35s;}
     .is-mobile-device .expand-panel.open{width:50px;}
-    .is-mobile-device .expand-panel.mobile-show{left:55px!important;width:256px;}
-    .is-mobile-device .music{bottom:72px;left:-340px;width:50px;min-width:50px;transition:left 0.8s cubic-bezier(.4,0,.2,1),width 1s,bottom 0.45s cubic-bezier(.4,0,.2,1);z-index:9999;background:rgba(255,255,255,0.8);-webkit-box-shadow:0px 0px 0px 1px rgba(80,80,80,0.5);border-radius:50px;overflow:hidden;backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);border:3px solid rgba(255,255,255,0.18);box-shadow:0 8px 32px 0 rgba(31,38,135,0.37);}
+    .is-mobile-device .expand-panel.mobile-show{left:55px!important;width:262px;}
+    .is-mobile-device .music{bottom:72px;left:-340px;width:50px;min-width:50px;transition:left 0.8s cubic-bezier(.4,0,.2,1),width 1s,bottom 0.45s cubic-bezier(.4,0,.2,1);z-index:9999;background:rgba(255,255,255,0.8);-webkit-box-shadow:0px 0px 0px 1px rgba(80,80,80,0.5);border-radius:50px;overflow:visible;backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);border:3px solid rgba(255,255,255,0.18);box-shadow:0 8px 32px 0 rgba(31,38,135,0.37);}
     .is-mobile-device .music.expanded{left:55px!important;}
-    .is-mobile-device .music-info{display:flex!important;width:177px!important;}
+    .is-mobile-device .music-info{display:flex!important;width:auto!important;flex:1 1 0%;min-width:0;}
     .is-mobile-device .play-btn,.is-mobile-device .music-toggle-btn{display:flex!important;}
     .is-mobile-device .music:hover{width:50px;min-width:50px;background:rgba(255,255,255,0.8);}
-    .is-mobile-device .music:hover .music-info{width:177px!important;}
+    .is-mobile-device .music:hover .music-info{width:auto!important;}
     .is-mobile-device .music:hover .lock-btn{display:none;}
     .ep-tooltip{position:fixed;left:0;top:0;z-index:10002;display:block;max-width:260px;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,0.92);backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);border:2px solid rgba(255,255,255,0.85);box-shadow:0 12px 40px rgba(0,0,0,0.14);font-size:12px;color:#333;line-height:1.2;white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(6px) scale(0.98);transition:opacity 0.12s ease,transform 0.12s ease;}
     .ep-tooltip.show{opacity:1;transform:translateY(0) scale(1);}
@@ -441,6 +441,7 @@ const songs = (() => {
             _encodedSrc: toAbsoluteUrl(track.src),
             lyric: track.lyrics || '',
             lyricFile: track.lyricFile,
+            _lyricLoaded: !track.lyricFile || Boolean(track.lyrics),
             _explicitTitle: Boolean(track.title),
             _explicitCover: Boolean(track.cover),
             _metaLoaded: Boolean(track.skipId3),
@@ -499,15 +500,21 @@ let currentLoopContext = null;
 let loopContextActive = false;
 
 function loadSongLyric(song) {
-    if (!song.lyricFile || song.lyric || song._lyricRequest) return;
+    if (!song.lyricFile || song.lyric || song._lyricRequest) {
+        if (!song.lyricFile || song.lyric) song._lyricLoaded = true;
+        return;
+    }
     song._lyricRequest = fetch(song.lyricFile)
         .then((response) => response.ok ? response.text() : '')
         .then((text) => {
-            if (!text.trim()) return;
-            song.lyric = text;
+            song._lyricLoaded = true;
+            if (text.trim()) song.lyric = text;
             if (songs[current] === song) refreshSongLyrics(song);
         })
-        .catch(() => {});
+        .catch(() => {
+            song._lyricLoaded = true;
+            if (songs[current] === song) emitLyricState();
+        });
 }
 
 function loadSongMeta(idx) {
@@ -712,6 +719,13 @@ let panelOpen = false; // 展开面板状态
 let hasTranslation = false; // 歌词是否含翻译
 let translationEnabled = true; // 是否显示翻译
 let playMode = 'list'; // list/single/shuffle
+let petDragHoverActive = false;
+let petPerchedActive = false;
+let _petSavedMobileExpanded = null;
+
+function isPanelEffectivelyOpen() {
+    return Boolean(panelOpen || petDragHoverActive || petPerchedActive);
+}
 
 let _songTitleScrollTimer = null;
 function updateSongTitleScroll() {
@@ -1102,6 +1116,55 @@ function refreshSongLyrics(song) {
     lyricIndex = 0;
     lyricViewIndex = 0;
     updateLyric(audio.currentTime, true);
+    emitLyricState();
+}
+
+function isPureMusicSong(song, parsedLines) {
+    const rawText = String(song?.lyric || '').trim();
+    const pureRe = /纯音乐\s*[，,、\s]*请欣赏|没有填词的纯音乐|^纯音乐$|^instrumental$/i;
+    if (pureRe.test(rawText)) return true;
+    const lines = Array.isArray(parsedLines) ? parsedLines : [];
+    if (!lines.length) return true;
+    let hasLyricContent = false;
+    for (const item of lines) {
+        const text = String(item?.text || '').trim();
+        if (!text) continue;
+        if (pureRe.test(text)) return true;
+        if (/^[♪♫♬🎶\s.~～…-]+$/.test(text)) continue;
+        hasLyricContent = true;
+    }
+    return !hasLyricContent;
+}
+
+function getCurrentLyricState() {
+    const song = songs[current];
+    const playingNow = Boolean(audio && !audio.paused && !audio.ended);
+    const pureMusic = isPureMusicSong(song, lyricArr);
+    const cur = lyricArr[lyricIndex];
+    const rawLine = cur ? String(cur.text || '').trim() : '';
+    const symbolOnly = !rawLine || /^[♪♫♬🎶\s.~～…-]+$/.test(rawLine);
+    const line = pureMusic || symbolOnly ? '🎶' : rawLine;
+    const trans = !pureMusic && !symbolOnly && isTranslationShown() && cur?.trans ? String(cur.trans).trim() : '';
+    const hasDuration = Boolean(audio && audio.duration && isFinite(audio.duration) && audio.duration > 0);
+    const progress = hasDuration ? Math.max(0, Math.min(1, audio.currentTime / audio.duration)) : 0;
+    return {
+        playing: playingNow,
+        loading: Boolean(typeof isAudioLoading !== 'undefined' && isAudioLoading),
+        pureMusic,
+        line,
+        trans,
+        lineIndex: lyricIndex,
+        progress,
+        hasDuration,
+        title: song?.title || '',
+    };
+}
+
+function emitLyricState() {
+    if (!blogPlayerHost) return;
+    blogPlayerHost.dispatchEvent(new CustomEvent('bluedream:music-lyric', {
+        detail: getCurrentLyricState(),
+    }));
 }
 
 function getPlayModeLabel(mode) {
@@ -1116,7 +1179,7 @@ function isTranslationShown() {
 
 function updatePanelLayout() {
     if (!music || !expandPanel) return;
-    if (!panelOpen) {
+    if (!isPanelEffectivelyOpen()) {
         music.style.removeProperty('--music-panel-bottom');
         expandPanel.style.removeProperty('--expand-panel-height');
         if (epLyrics) epLyrics.classList.remove('overlay-open');
@@ -1133,6 +1196,9 @@ function updatePanelLayout() {
     }else if (playlistOpen) {
         bottom = '265px';
         height = '300px';
+    } else if (petPerchedActive) {
+        bottom = '106px';
+        height = isMobile() ? '116px' : '134px';
     } else if (isTranslationShown()) {
         bottom = '220px';
         height = '250px';
@@ -1158,6 +1224,7 @@ function updateMobilePanelVisibility() {
 
 function _checkPlayerAreaLeave() {
     if (_expandClickGuard) return;
+    if (petDragHoverActive || petPerchedActive) return;
     const ctxMenu = document.getElementById('music-context-menu');
     if (music.matches(':hover, :focus-within') || expandPanel.matches(':hover, :focus-within') || (ctxMenu && ctxMenu.classList.contains('show') && ctxMenu.matches(':hover'))) return;
     showNoteIcon(true);
@@ -1209,7 +1276,7 @@ desktopHoverHandlers.boxMouseenter = () => {
 desktopHoverHandlers.panelEnter = function() {
     if (_hoverAnimTimer) { clearTimeout(_hoverAnimTimer); _hoverAnimTimer = null; }
     if (!isLocked) {
-        music.style.width = '280px';
+        music.style.width = '296px';
         music.style.background = 'rgba(255,255,255,0.8)';
         music.classList.add('hover-active');
     }
@@ -1227,6 +1294,7 @@ function updateLyric(currentTime, force) {
         epTransCur.textContent = '';
         epLyricNext.textContent = '';
         epTransNext.textContent = '';
+        if (force) emitLyricState();
         return;
     }
     // 二分查找定位歌词
@@ -1253,10 +1321,12 @@ function updateLyric(currentTime, force) {
         } else {
             updateExpandedLyrics(lyricViewIndex, { direction: 'none', fast: false });
         }
+        emitLyricState();
     }
 }
 
 function renderMiniLyric(idx) {
+    if (petPerchedActive) return;
     if (!lyricArr.length || !lyricArr[idx]) {
         songLyric.textContent = '...';
         return;
@@ -1317,7 +1387,7 @@ function updateExpandedLyrics(idx, options) {
 
     if (epLyrics) {
         epLyrics.classList.remove('ep-scroll-up', 'ep-scroll-down', 'ep-scroll-fast');
-        if (opts.direction === 'up' || opts.direction === 'down') {
+        if (!petPerchedActive && (opts.direction === 'up' || opts.direction === 'down')) {
             if (opts.fast) epLyrics.classList.add('ep-scroll-fast');
             // 触发重排，确保同名动画可重复执行
             void epLyrics.offsetWidth;
@@ -1426,8 +1496,8 @@ function setPlayBtn(paused, loading) {
         loader.style.borderRadius = '50%';
         loader.style.animation = 'spin-loader 1s linear infinite';
         playBtn.style.background = 'rgba(126, 126, 126, 0.3)';
-        playBtn.style.width = '50px';
-        playBtn.style.height = '50px';
+        playBtn.style.width = '52px';
+        playBtn.style.height = '52px';
         playBtn.appendChild(loader);
         // 动画样式
         if (!document.getElementById('music-loader-style')) {
@@ -1590,12 +1660,12 @@ function setMobileMusicUI() {
         desktopHoverHandlers.mouseenter = function() {
             if (_hoverAnimTimer) { clearTimeout(_hoverAnimTimer); _hoverAnimTimer = null; }
             if (!isLocked) {
-                music.style.width = '280px';
+                music.style.width = '296px';
                 music.style.background = 'rgba(255,255,255,0.8)';
                 music.classList.add('hover-active');
             }
             showNoteIcon(!musicBox.matches(':hover'));
-            if (panelOpen && !expandPanel.classList.contains('open')) {
+            if (isPanelEffectivelyOpen() && !expandPanel.classList.contains('open')) {
             restoreCollapsedOverlayState();
             expandPanel.classList.add('open');
             music.classList.add('panel-open');
@@ -1618,7 +1688,7 @@ function setMobileMusicUI() {
         desktopHoverHandlers.panelEnter = function() {
             if (_hoverAnimTimer) { clearTimeout(_hoverAnimTimer); _hoverAnimTimer = null; }
             if (!isLocked) {
-                music.style.width = '280px';
+                music.style.width = '296px';
                 music.style.background = 'rgba(255,255,255,0.8)';
                 music.classList.add('hover-active');
             }
@@ -1736,7 +1806,7 @@ epLyrics.addEventListener('mouseleave', () => {
 });
 
 epLyrics.addEventListener('wheel', (e) => {
-    if (!lyricArr.length) return;
+    if (petPerchedActive || !lyricArr.length) return;
     e.preventDefault();
     stopLyricInertia();
     lyricHovering = true;
@@ -1776,7 +1846,7 @@ epLyrics.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 epLyrics.addEventListener('touchstart', (e) => {
-    if (!lyricArr.length || !e.touches || !e.touches.length) return;
+    if (petPerchedActive || !lyricArr.length || !e.touches || !e.touches.length) return;
     stopLyricInertia();
     lyricTouchY = e.touches[0].clientY;
     lyricTouchLineDelta = 0;
@@ -1787,7 +1857,7 @@ epLyrics.addEventListener('touchstart', (e) => {
 }, { passive: false });
 
 epLyrics.addEventListener('touchmove', (e) => {
-    if (!lyricArr.length || lyricTouchY == null || !e.touches || !e.touches.length) return;
+    if (petPerchedActive || !lyricArr.length || lyricTouchY == null || !e.touches || !e.touches.length) return;
     e.preventDefault();
     const y = e.touches[0].clientY;
     const diff = y - lyricTouchY;
@@ -1825,7 +1895,7 @@ epLyrics.addEventListener('touchend', () => {
 });
 
 epLyrics.addEventListener('click', (e) => {
-    if (!lyricArr.length) return;
+    if (petPerchedActive || !lyricArr.length) return;
     const target = e.target.closest('[data-lyric-idx]');
     if (!target) return;
     const idx = Number(target.dataset.lyricIdx);
@@ -1862,7 +1932,7 @@ function setToggleBtnIcon(expanded) {
         icon.setAttribute('viewBox', '0 0 24 24');
         icon.innerHTML = '<path d="M16 19l-8-7 8-7v14z" fill="var(--mini-accent)"/>';
         musicToggleBtn.title = '收回播放器';
-        music.style.width = '250px';
+        music.style.width = '260px';
         lockBtn.style.display = 'none';
         console.log('MyBlog.top：音乐播放器展开');
     } else {
@@ -2229,6 +2299,7 @@ function setupPlayerContextMenuEvents() {
             closeContextMenu();
             updateLyric(audio.currentTime || 0, true);
             updatePanelLayout();
+            emitLyricState();
             return;
         }
         if (action === 'mode') {
@@ -2347,6 +2418,7 @@ audio.addEventListener('waiting', () => {
     canRotate = false; // 禁止旋转
     setPlayBtn(true, true);
     setImgRotate(false); // 停止旋转
+    emitLyricState();
 });
 
 audio.addEventListener('canplay', () => {
@@ -2355,6 +2427,7 @@ audio.addEventListener('canplay', () => {
     canRotate = true; // 允许旋转
     setPlayBtn(audio.paused, false);
     if (playing) setImgRotate(true); // 若正在播放则恢复旋转
+    emitLyricState();
 });
 
 audio.addEventListener('canplaythrough', () => {
@@ -2373,6 +2446,7 @@ audio.addEventListener('loadeddata', () => {
 
 audio.addEventListener('playing', () => {
     _consecutiveAudioErrors = 0;
+    emitLyricState();
 });
 
 audio.addEventListener('error', () => {
@@ -2424,6 +2498,7 @@ audio.addEventListener('play', () => {
     playing = true; 
     setPlayBtn(false, false); 
     if (canRotate) setImgRotate(true); // 仅允许时旋转
+    emitLyricState();
 });
 
 audio.addEventListener('pause', () => {
@@ -2441,12 +2516,17 @@ audio.addEventListener('pause', () => {
     }
     musicImg.style.setProperty('--img-rotate-angle', angle + 'deg');
     setImgRotate(false);
+    emitLyricState();
+});
+
+audio.addEventListener('seeked', () => {
+    emitLyricState();
 });
 
 audio.addEventListener('timeupdate', () => {
     updateLyric(audio.currentTime);
     // 更新展开面板进度条和时间
-    if (panelOpen && audio.duration && isFinite(audio.duration)) {
+    if (isPanelEffectivelyOpen() && audio.duration && isFinite(audio.duration)) {
         const pct = (audio.currentTime / audio.duration) * 100;
         epProgressFill.style.width = pct + '%';
         epTimeCur.textContent = formatTime(audio.currentTime);
@@ -2599,6 +2679,9 @@ expandBtn.addEventListener('click', e => {
         setTimeout(function() { _expandClickGuard = false; }, 1000);
     }
     togglePanel();
+    if (!panelOpen) {
+        blogPlayerHost?.dispatchEvent(new CustomEvent('bluedream:music-panel-closed'));
+    }
 });
 
 // 展开面板上一曲/下一曲
@@ -3119,6 +3202,123 @@ window.__bluedreamMiniMusic = {
         }
         updateSongTitleScroll();
     },
+    getLyricState() {
+        return getCurrentLyricState();
+    },
+    getProgressDropInfo() {
+        const wrap = epProgressBar ? epProgressBar.parentElement : null;
+        return {
+            panelOpen: expandPanel.classList.contains('open'),
+            barRect: epProgressBar ? epProgressBar.getBoundingClientRect() : null,
+            wrapRect: wrap ? wrap.getBoundingClientRect() : null,
+            musicRect: music ? music.getBoundingClientRect() : null,
+        };
+    },
+    setPetDragHover(active) {
+        const next = Boolean(active);
+        if (petDragHoverActive === next) return;
+        petDragHoverActive = next;
+        expandPanel.dataset.petDragHover = next ? '1' : '0';
+        music.dataset.petDragHover = next ? '1' : '0';
+        if (next) {
+            if (isMobile() && !music.classList.contains('expanded')) {
+                if (_petSavedMobileExpanded === null) _petSavedMobileExpanded = mobileExpanded;
+                mobileExpanded = true;
+                music.classList.add('expanded');
+                setToggleBtnIcon(true);
+                updateMobilePanelVisibility();
+            }
+            if (!expandPanel.classList.contains('open')) {
+                restoreCollapsedOverlayState();
+                expandPanel.classList.add('open');
+                music.classList.add('panel-open');
+                music.classList.add('hover-active');
+                expandBtn.classList.add('active');
+                expandBtn.title = '收起歌词';
+                music.style.width = '';
+                music.style.background = '';
+                showNoteIcon(false);
+                updateSongTitleScroll();
+            }
+            updatePanelLayout();
+            updateLyric(audio.currentTime || 0, true);
+            if (audio.duration && isFinite(audio.duration)) {
+                epTimeCur.textContent = formatTime(audio.currentTime);
+                epTimeDur.textContent = formatTime(audio.duration);
+                epProgressFill.style.width = ((audio.currentTime / audio.duration) * 100) + '%';
+            }
+        } else if (!petPerchedActive) {
+            if (_petSavedMobileExpanded === false && isMobile()) {
+                music.classList.remove('expanded');
+                setToggleBtnIcon(false);
+                mobileExpanded = false;
+                updateMobilePanelVisibility();
+            }
+            _petSavedMobileExpanded = null;
+            if (!panelOpen) {
+                rememberCollapsedOverlayState();
+                expandPanel.classList.remove('open');
+                music.classList.remove('panel-open');
+                expandBtn.classList.remove('active');
+                expandBtn.title = '展开歌词';
+                updatePanelLayout();
+                if (!isLocked && !isMobile()) {
+                    _checkPlayerAreaLeave();
+                }
+            }
+        }
+    },
+    setPetPerched(perched) {
+        const next = Boolean(perched);
+        if (petPerchedActive === next) return;
+        petPerchedActive = next;
+        expandPanel.dataset.petPerched = next ? '1' : '0';
+        music.dataset.petPerched = next ? '1' : '0';
+        if (next) {
+            if (isMobile() && !music.classList.contains('expanded')) {
+                if (_petSavedMobileExpanded === null) _petSavedMobileExpanded = mobileExpanded;
+                mobileExpanded = true;
+                music.classList.add('expanded');
+                setToggleBtnIcon(true);
+                updateMobilePanelVisibility();
+            }
+            if (!expandPanel.classList.contains('open')) {
+                restoreCollapsedOverlayState();
+                expandPanel.classList.add('open');
+                music.classList.add('panel-open');
+                music.classList.add('hover-active');
+                expandBtn.classList.add('active');
+                expandBtn.title = '收起歌词';
+                music.style.width = '';
+                music.style.background = '';
+                showNoteIcon(false);
+            }
+            updatePanelLayout();
+            emitLyricState();
+        } else {
+            if (_petSavedMobileExpanded === false && isMobile() && !panelOpen) {
+                music.classList.remove('expanded');
+                setToggleBtnIcon(false);
+                mobileExpanded = false;
+                updateMobilePanelVisibility();
+            }
+            _petSavedMobileExpanded = null;
+            if (!panelOpen && !petDragHoverActive) {
+                rememberCollapsedOverlayState();
+                expandPanel.classList.remove('open');
+                music.classList.remove('panel-open');
+                expandBtn.classList.remove('active');
+                expandBtn.title = '展开歌词';
+                updatePanelLayout();
+                if (!isLocked && !isMobile()) {
+                    _checkPlayerAreaLeave();
+                }
+            } else {
+                updatePanelLayout();
+                updateLyric(audio.currentTime || 0, true);
+            }
+        }
+    },
     setLoading(label) {
         if (songs.length) return;
         setSongTitleText(label || '正在同步歌单...');
@@ -3150,6 +3350,7 @@ window.__bluedreamMiniMusic = {
                 _encodedSrc: toAbsoluteUrl(track.src),
                 lyric: track.lyrics || '',
                 lyricFile: track.lyricFile,
+                _lyricLoaded: !track.lyricFile || Boolean(track.lyrics),
                 _explicitTitle: Boolean(track.title),
                 _explicitCover: Boolean(track.cover),
                 _metaLoaded: Boolean(track.skipId3),

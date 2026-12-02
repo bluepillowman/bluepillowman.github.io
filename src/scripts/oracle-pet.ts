@@ -1,5 +1,6 @@
-type PetKind = "navi" | "pod";
-type PetState = "idle" | "walk" | "hack" | "listen" | "sleep" | "air";
+import type { MusicLyricState, ProgressDropInfo } from "./music-player";
+
+type PetState = "idle" | "walk" | "hack" | "listen" | "sleep" | "air" | "perch";
 type EmoteKind =
 	| "none"
 	| "music"
@@ -11,12 +12,34 @@ type EmoteKind =
 	| "vein"
 	| "sleep";
 
+interface PetDefinition {
+	id: string;
+	label: string;
+	ariaLabel: string;
+	spriteFile: string;
+	frameSize: number;
+	desktopSize: number;
+	mobileSize: number;
+	kindStyle: "humanoid" | "hover";
+	hasEmote: boolean;
+	emoteOffsetDesktop: [number, number];
+	emoteOffsetMobile: [number, number];
+	seatOffsetDesktop: number;
+	seatOffsetMobile: number;
+	defaultVx: number;
+	defaultFacing: 1 | -1;
+	startOffsetX: number;
+	lines: string[];
+}
+
 interface PetActor {
-	kind: PetKind;
+	def: PetDefinition;
+	id: string;
 	el: HTMLElement;
 	canvas: HTMLCanvasElement;
 	ctx: CanvasRenderingContext2D;
-	frameSize: number;
+	emoteCanvas: HTMLCanvasElement | null;
+	emoteCtx: CanvasRenderingContext2D | null;
 	displayWidth: number;
 	displayHeight: number;
 	sheet: HTMLImageElement | null;
@@ -30,7 +53,13 @@ interface PetActor {
 	animPhase: number;
 	scaleX: number;
 	scaleY: number;
-	carrier: PetKind | null;
+	carrier: string | null;
+	perchedOnProgress: boolean;
+	perchRatio: number;
+	emoteKind: EmoteKind;
+	emoteTimer: number;
+	lastEmoteFrame: number;
+	lineIndex: number;
 	dragging: boolean;
 	dragSeconds: number;
 	dragOffsetX: number;
@@ -42,15 +71,61 @@ interface PetActor {
 	pointerVy: number;
 }
 
-const LINES = [
-	"Oracle 导航上线，支援就交给我吧！",
-	"检测到访客信号 ★ 欢迎来到 BlueDream",
-	"嘿咻！试着把我叠到黑曜浮游机上面？",
-	"星图扫描完毕，今天也是适合写代码的好天气~",
-	"写代码别忘了保存和喝水 (｡•̀ᴗ-)✧",
-	"连续猛戳四下会触发全息极光彩蛋哦！",
+const PET_DEFINITIONS: PetDefinition[] = [
+	{
+		id: "navi",
+		label: "NAVI",
+		ariaLabel:
+			"Oracle 像素伙伴 NAVI，可拖拽到进度条听歌看歌词、叠叠乐或连击触发彩蛋",
+		spriteFile: "navi-sheet.png",
+		frameSize: 32,
+		desktopSize: 96,
+		mobileSize: 64,
+		kindStyle: "humanoid",
+		hasEmote: true,
+		emoteOffsetDesktop: [62, -6],
+		emoteOffsetMobile: [42, -4],
+		seatOffsetDesktop: 12,
+		seatOffsetMobile: 8,
+		defaultVx: 24,
+		defaultFacing: 1,
+		startOffsetX: 0,
+		lines: [
+			"Oracle 导航上线，支援就交给我吧！",
+			"把我拖到正在播放的进度条上，歌词会浮在我身边 ♪",
+			"嘿咻！试着把我叠到黑曜浮游机上面？",
+			"星图扫描完毕，今天也是适合写代码的好天气~",
+			"写代码别忘了保存和喝水 (｡•̀ᴗ-)✧",
+			"连续猛戳四下会触发全息极光彩蛋哦！",
+		],
+	},
+	{
+		id: "pod",
+		label: "POD",
+		ariaLabel: "黑曜棱镜浮游机 POD，可拖拽到进度条上伴奏、叠叠乐或点击互动",
+		spriteFile: "pod-sheet.png",
+		frameSize: 24,
+		desktopSize: 72,
+		mobileSize: 48,
+		kindStyle: "hover",
+		hasEmote: true,
+		emoteOffsetDesktop: [46, -8],
+		emoteOffsetMobile: [30, -6],
+		seatOffsetDesktop: -4,
+		seatOffsetMobile: -3,
+		defaultVx: -16,
+		defaultFacing: -1,
+		startOffsetX: 94,
+		lines: [
+			"POD-042 待命中 · 全向光学雷达在线",
+			"正在监听歌单声波频谱，拖到进度条试试？",
+			"机顶承重稳定，欢迎进行像素叠叠乐~",
+			"棱镜护盾能量 100%，全航线巡航正常",
+		],
+	},
 ];
 
+const STORAGE_MODE_KEY = "bluedream-oracle-mode";
 const STORAGE_REST_KEY = "bluedream-oracle-rest";
 
 const EMOTE_FRAMES: Record<Exclude<EmoteKind, "none">, number> = {
@@ -64,6 +139,10 @@ const EMOTE_FRAMES: Record<Exclude<EmoteKind, "none">, number> = {
 	sleep: 8,
 };
 
+function clamp01(value: number): number {
+	return Math.max(0, Math.min(1, value));
+}
+
 function loadSprite(src: string): Promise<HTMLImageElement> {
 	return new Promise((resolve, reject) => {
 		const img = new Image();
@@ -76,153 +155,124 @@ function loadSprite(src: string): Promise<HTMLImageElement> {
 
 class BlogOraclePet extends HTMLElement {
 	private stage?: HTMLElement;
+	private actorsHost?: HTMLElement;
 	private hud?: HTMLElement;
 	private hudText?: HTMLElement;
-	private toggleBtn?: HTMLButtonElement;
-	private emoteCanvas?: HTMLCanvasElement;
-	private emoteCtx?: CanvasRenderingContext2D;
+	private lyricBubble?: HTMLElement;
+	private lyricTextEl?: HTMLElement;
+	private lyricSubEl?: HTMLElement;
+	private modeBtn?: HTMLButtonElement;
+	private modeLabelEl?: HTMLElement;
 	private emoteSheet: HTMLImageElement | null = null;
-	private actors: Record<PetKind, PetActor> | null = null;
+	private actors = new Map<string, PetActor>();
+	private actorList: PetActor[] = [];
 	private reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 	private listeners?: AbortController;
 	private rafId = 0;
 	private lastTs = 0;
 	private idleSeconds = 0;
-	private emoteKind: EmoteKind = "none";
-	private emoteTimer = 0;
 	private emotePhase = 0;
-	private lastEmoteFrame = -2;
 	private musicPlaying = false;
+	private musicLoading = false;
 	private musicTitle = "";
-	private resting = false;
+	private lyricState: MusicLyricState = {
+		playing: false,
+		loading: false,
+		pureMusic: false,
+		line: "",
+		trans: "",
+		lineIndex: -1,
+		progress: 0,
+		hasDuration: false,
+		title: "",
+	};
+	private lastBubbleSignature = "";
+	private activeMode = "all";
 	private overdrive = false;
 	private clickTimes: number[] = [];
-	private lineIndex = 0;
 	private hudTimer = 0;
-	private hudTarget: PetKind = "navi";
+	private hudTargetId = "navi";
 	private hackBurstTimer = 0;
+	private pauseDropTimer = 0;
+	private leadPerchId: string | null = null;
+	private playerDragHovered = false;
+
+	private getModes(): string[] {
+		return [...PET_DEFINITIONS.map((def) => def.id), "off", "all"];
+	}
+
+	private isResting(): boolean {
+		return this.activeMode === "off";
+	}
+
+	private isActorVisible(actorId: string): boolean {
+		if (this.activeMode === "off") return false;
+		if (this.activeMode === "all") return true;
+		return this.activeMode === actorId;
+	}
+
+	private getPlayerController() {
+		return window.__bluedreamMiniMusic;
+	}
 
 	connectedCallback() {
 		this.stage =
 			this.querySelector<HTMLElement>("[data-oracle-stage]") ?? undefined;
+		this.actorsHost =
+			this.querySelector<HTMLElement>("[data-oracle-actors]") ?? undefined;
 		this.hud =
 			this.querySelector<HTMLElement>("[data-oracle-hud]") ?? undefined;
 		this.hudText =
 			this.querySelector<HTMLElement>("[data-oracle-text]") ?? undefined;
-		this.toggleBtn =
-			this.querySelector<HTMLButtonElement>("[data-oracle-toggle]") ??
+		this.lyricBubble =
+			this.querySelector<HTMLElement>("[data-oracle-lyric-bubble]") ??
 			undefined;
+		this.lyricTextEl =
+			this.querySelector<HTMLElement>("[data-oracle-lyric-text]") ?? undefined;
+		this.lyricSubEl =
+			this.querySelector<HTMLElement>("[data-oracle-lyric-sub]") ?? undefined;
+		this.modeBtn =
+			this.querySelector<HTMLButtonElement>("[data-oracle-mode]") ?? undefined;
+		this.modeLabelEl =
+			this.querySelector<HTMLElement>("[data-oracle-mode-label]") ?? undefined;
 
-		const naviEl = this.querySelector<HTMLElement>('[data-actor="navi"]');
-		const podEl = this.querySelector<HTMLElement>('[data-actor="pod"]');
-		const naviCanvas = naviEl?.querySelector<HTMLCanvasElement>(".oracle-body");
-		const emoteCanvas =
-			naviEl?.querySelector<HTMLCanvasElement>(".oracle-emote");
-		const podCanvas = podEl?.querySelector<HTMLCanvasElement>("canvas");
-		const naviCtx = naviCanvas?.getContext("2d");
-		const emoteCtx = emoteCanvas?.getContext("2d");
-		const podCtx = podCanvas?.getContext("2d");
+		if (!this.stage || !this.actorsHost) return;
 
-		if (
-			!this.stage ||
-			!naviEl ||
-			!podEl ||
-			!naviCanvas ||
-			!emoteCanvas ||
-			!podCanvas ||
-			!naviCtx ||
-			!emoteCtx ||
-			!podCtx
-		) {
-			return;
-		}
-
-		this.emoteCanvas = emoteCanvas;
-		this.emoteCtx = emoteCtx;
-
-		const width = window.innerWidth;
-		const startX = Math.max(84, Math.min(width - 180, width * 0.16));
-
-		this.actors = {
-			navi: {
-				kind: "navi",
-				el: naviEl,
-				canvas: naviCanvas,
-				ctx: naviCtx,
-				frameSize: 32,
-				displayWidth: naviCanvas.clientWidth || 96,
-				displayHeight: naviCanvas.clientHeight || 96,
-				sheet: null,
-				x: startX,
-				y: 0,
-				vx: 24,
-				vy: 0,
-				facing: 1,
-				state: "walk",
-				stateTimer: 3.5,
-				animPhase: 0,
-				scaleX: 1,
-				scaleY: 1,
-				carrier: null,
-				dragging: false,
-				dragSeconds: 0,
-				dragOffsetX: 0,
-				dragOffsetY: 0,
-				lastPointerX: 0,
-				lastPointerY: 0,
-				dragMoved: false,
-				pointerVx: 0,
-				pointerVy: 0,
-			},
-			pod: {
-				kind: "pod",
-				el: podEl,
-				canvas: podCanvas,
-				ctx: podCtx,
-				frameSize: 24,
-				displayWidth: podCanvas.clientWidth || 72,
-				displayHeight: podCanvas.clientHeight || 72,
-				sheet: null,
-				x: Math.min(width - 96, startX + 94),
-				y: 0,
-				vx: -16,
-				vy: 0,
-				facing: -1,
-				state: "idle",
-				stateTimer: 4.2,
-				animPhase: 1.1,
-				scaleX: 1,
-				scaleY: 1,
-				carrier: null,
-				dragging: false,
-				dragSeconds: 0,
-				dragOffsetX: 0,
-				dragOffsetY: 0,
-				lastPointerX: 0,
-				lastPointerY: 0,
-				dragMoved: false,
-				pointerVx: 0,
-				pointerVy: 0,
-			},
-		};
+		this.buildActors();
 
 		this.listeners = new AbortController();
 		const { signal } = this.listeners;
 
-		this.bindActor(this.actors.navi, signal);
-		this.bindActor(this.actors.pod, signal);
+		for (const actor of this.actorList) {
+			this.bindActor(actor, signal);
+		}
 
-		this.toggleBtn?.addEventListener("click", this.toggleRest, { signal });
+		this.modeBtn?.addEventListener("click", this.cycleMode, { signal });
 		window.addEventListener("resize", this.handleResize, {
 			passive: true,
 			signal,
 		});
+		window.addEventListener(
+			"scroll",
+			() => {
+				if (this.hasPerchedActors()) this.syncAllPerchedPositions();
+			},
+			{ passive: true, signal },
+		);
 		window.addEventListener("bluedream:music-state", this.handleMusicState, {
+			signal,
+		});
+		window.addEventListener("bluedream:music-lyric", this.handleMusicLyric, {
 			signal,
 		});
 		window.addEventListener("bluedream:music-error", this.handleMusicError, {
 			signal,
 		});
+		window.addEventListener(
+			"bluedream:music-panel-closed",
+			this.handleMusicPanelClosed,
+			{ signal },
+		);
 		document.addEventListener("copy", this.handleCopy, { signal });
 		document.addEventListener("swup:page:view", this.handlePageChange, {
 			signal,
@@ -232,24 +282,30 @@ class BlogOraclePet extends HTMLElement {
 		});
 		this.reduced.addEventListener("change", this.syncPlayback, { signal });
 
-		this.resting = localStorage.getItem(STORAGE_REST_KEY) === "1";
-		this.applyRestState();
+		this.activeMode = this.resolveInitialMode();
+		this.applyModeState();
 		this.syncInitialMusicState();
 		this.renderPositions();
 
-		const naviSrc = this.dataset.naviSrc ?? "/pets/navi-sheet.png";
-		const podSrc = this.dataset.podSrc ?? "/pets/pod-sheet.png";
-		const emoteSrc = this.dataset.emoteSrc ?? "/pets/emotes-sheet.png";
+		const petBase = this.dataset.petBase ?? "/pets/";
+		const emoteSrc = this.dataset.emoteSrc ?? `${petBase}emotes-sheet.png`;
+		const spriteSources = PET_DEFINITIONS.map((def) => {
+			if (def.id === "navi" && this.dataset.naviSrc)
+				return this.dataset.naviSrc;
+			if (def.id === "pod" && this.dataset.podSrc) return this.dataset.podSrc;
+			return `${petBase}${def.spriteFile}`;
+		});
+
 		void Promise.all([
-			loadSprite(naviSrc),
-			loadSprite(podSrc),
 			loadSprite(emoteSrc),
+			...spriteSources.map((src) => loadSprite(src)),
 		])
-			.then(([naviImg, podImg, emoteImg]) => {
-				if (!this.actors || signal.aborted) return;
-				this.actors.navi.sheet = naviImg;
-				this.actors.pod.sheet = podImg;
+			.then(([emoteImg, ...actorSheets]) => {
+				if (signal.aborted) return;
 				this.emoteSheet = emoteImg;
+				this.actorList.forEach((actor, idx) => {
+					actor.sheet = actorSheets[idx] ?? null;
+				});
 				this.drawAll();
 				this.syncPlayback();
 			})
@@ -264,39 +320,181 @@ class BlogOraclePet extends HTMLElement {
 		this.rafId = 0;
 		window.clearTimeout(this.hudTimer);
 		window.clearTimeout(this.hackBurstTimer);
+		window.clearTimeout(this.pauseDropTimer);
+		this.getPlayerController()?.setPetDragHover?.(false);
+		this.getPlayerController()?.setPetPerched?.(false);
+	}
+
+	private resolveInitialMode(): string {
+		const saved = localStorage.getItem(STORAGE_MODE_KEY);
+		const modes = this.getModes();
+		if (saved && modes.includes(saved)) return saved;
+		if (localStorage.getItem(STORAGE_REST_KEY) === "1") return "off";
+		return "all";
+	}
+
+	private buildActors() {
+		if (!this.actorsHost) return;
+		this.actorsHost.innerHTML = "";
+		this.actors.clear();
+		this.actorList = [];
+
+		const width = window.innerWidth;
+		const baseStartX = Math.max(84, Math.min(width - 180, width * 0.16));
+
+		for (const def of PET_DEFINITIONS) {
+			const el = document.createElement("div");
+			el.className = `oracle-actor oracle-actor-${def.id}`;
+			el.dataset.actor = def.id;
+			el.setAttribute("role", "button");
+			el.tabIndex = 0;
+			el.setAttribute("aria-label", def.ariaLabel);
+			el.style.setProperty("--pet-size", `${def.desktopSize}px`);
+			el.style.setProperty("--pet-mobile-size", `${def.mobileSize}px`);
+			el.style.setProperty("--emote-left", `${def.emoteOffsetDesktop[0]}px`);
+			el.style.setProperty("--emote-top", `${def.emoteOffsetDesktop[1]}px`);
+			el.style.setProperty(
+				"--emote-mobile-left",
+				`${def.emoteOffsetMobile[0]}px`,
+			);
+			el.style.setProperty(
+				"--emote-mobile-top",
+				`${def.emoteOffsetMobile[1]}px`,
+			);
+
+			let emoteCanvas: HTMLCanvasElement | null = null;
+			let emoteCtx: CanvasRenderingContext2D | null = null;
+			if (def.hasEmote) {
+				emoteCanvas = document.createElement("canvas");
+				emoteCanvas.className = "oracle-emote";
+				emoteCanvas.width = 16;
+				emoteCanvas.height = 16;
+				emoteCanvas.setAttribute("aria-hidden", "true");
+				emoteCtx = emoteCanvas.getContext("2d");
+				el.appendChild(emoteCanvas);
+			}
+
+			const bodyCanvas = document.createElement("canvas");
+			bodyCanvas.className = "oracle-body";
+			bodyCanvas.width = def.frameSize;
+			bodyCanvas.height = def.frameSize;
+			const bodyCtx = bodyCanvas.getContext("2d");
+			if (!bodyCtx) continue;
+			el.appendChild(bodyCanvas);
+
+			this.actorsHost.appendChild(el);
+
+			const isMobileViewport = window.innerWidth <= 640;
+			const initialDisplay = isMobileViewport
+				? def.mobileSize
+				: def.desktopSize;
+			const startX = Math.min(
+				width - initialDisplay - 24,
+				baseStartX + def.startOffsetX,
+			);
+
+			const actor: PetActor = {
+				def,
+				id: def.id,
+				el,
+				canvas: bodyCanvas,
+				ctx: bodyCtx,
+				emoteCanvas,
+				emoteCtx,
+				displayWidth: bodyCanvas.clientWidth || initialDisplay,
+				displayHeight: bodyCanvas.clientHeight || initialDisplay,
+				sheet: null,
+				x: Math.max(76, startX),
+				y: 0,
+				vx: def.defaultVx,
+				vy: 0,
+				facing: def.defaultFacing,
+				state: def.kindStyle === "humanoid" ? "walk" : "idle",
+				stateTimer: 3.4,
+				animPhase: def.id === "pod" ? 1.1 : 0,
+				scaleX: 1,
+				scaleY: 1,
+				carrier: null,
+				perchedOnProgress: false,
+				perchRatio: 0.5,
+				emoteKind: "none",
+				emoteTimer: 0,
+				lastEmoteFrame: -2,
+				lineIndex: 0,
+				dragging: false,
+				dragSeconds: 0,
+				dragOffsetX: 0,
+				dragOffsetY: 0,
+				lastPointerX: 0,
+				lastPointerY: 0,
+				dragMoved: false,
+				pointerVx: 0,
+				pointerVy: 0,
+			};
+
+			this.actors.set(def.id, actor);
+			this.actorList.push(actor);
+		}
 	}
 
 	private syncInitialMusicState() {
 		const audio = document.getElementById("bluedream-player-audio");
 		if (audio instanceof HTMLAudioElement) {
 			const isPlaying = !audio.paused && !audio.ended;
-			if (isPlaying && this.actors) {
+			if (isPlaying) {
 				this.musicPlaying = true;
-				this.actors.navi.state = "listen";
-				this.actors.navi.vx = 0;
+				const navi = this.actors.get("navi");
+				if (navi) {
+					navi.state = "listen";
+					navi.vx = 0;
+				}
 			}
 		}
+		this.refreshLyricFromPlayer();
+	}
+
+	private refreshLyricFromPlayer() {
+		const live = this.getPlayerController()?.getLyricState?.();
+		if (!live) return;
+		this.lyricState = live;
+		this.renderLyricBubble();
 	}
 
 	private handleMusicState = (event: Event) => {
-		if (!this.actors || !(event instanceof CustomEvent)) return;
-		const detail = event.detail as { playing?: boolean; title?: string };
+		if (!(event instanceof CustomEvent)) return;
+		const detail = event.detail as {
+			playing?: boolean;
+			loading?: boolean;
+			title?: string;
+		};
 		const nextPlaying = Boolean(detail?.playing);
+		const nextLoading = Boolean(detail?.loading);
 		const nextTitle = typeof detail?.title === "string" ? detail.title : "";
 		const trackChanged = nextTitle !== this.musicTitle;
 		this.musicTitle = nextTitle;
+		this.musicLoading = nextLoading;
 
+		if (nextPlaying || nextLoading) {
+			window.clearTimeout(this.pauseDropTimer);
+			this.pauseDropTimer = 0;
+		}
+
+		const navi = this.actors.get("navi");
 		if (nextPlaying && !this.musicPlaying) {
 			this.musicPlaying = true;
 			this.idleSeconds = 0;
-			const { navi } = this.actors;
-			if (!navi.dragging && navi.y >= -2) {
+			if (navi && !navi.dragging && !navi.perchedOnProgress && navi.y >= -2) {
 				navi.state = "listen";
 				navi.vx = 0;
 				navi.scaleX = 1.08;
 				navi.scaleY = 0.92;
 			}
-			if (!this.resting) {
+			if (
+				!this.isResting() &&
+				!this.hasPerchedActors() &&
+				navi &&
+				this.isActorVisible("navi")
+			) {
 				this.say(
 					nextTitle
 						? `♪ 正在跟着节奏听歌：${nextTitle}`
@@ -304,33 +502,141 @@ class BlogOraclePet extends HTMLElement {
 					"navi",
 				);
 			}
+			this.refreshLyricFromPlayer();
 			this.ensureRunning();
 			return;
 		}
 
-		if (nextPlaying && trackChanged && !this.resting) {
-			this.say(nextTitle ? `♪ 切歌啦：${nextTitle}` : "♪ 切换到下一首", "navi");
-		} else if (!nextPlaying && this.musicPlaying) {
-			this.musicPlaying = false;
-			if (this.actors.navi.state === "listen") {
-				this.actors.navi.state = "idle";
-				this.actors.navi.stateTimer = 2;
+		if (nextPlaying && trackChanged) {
+			if (!this.isResting() && !this.hasPerchedActors() && navi) {
+				const speaker = this.isActorVisible("navi")
+					? "navi"
+					: this.getFirstVisibleActorId();
+				if (speaker) {
+					this.say(
+						nextTitle ? `♪ 切歌啦：${nextTitle}` : "♪ 切换到下一首",
+						speaker,
+					);
+				}
 			}
+			this.refreshLyricFromPlayer();
+			return;
+		}
+
+		if (!nextPlaying && this.musicPlaying) {
+			this.musicPlaying = false;
+			if (navi && navi.state === "listen") {
+				navi.state = "idle";
+				navi.stateTimer = 2;
+			}
+			if (this.hasPerchedActors()) {
+				window.clearTimeout(this.pauseDropTimer);
+				this.pauseDropTimer = window.setTimeout(() => {
+					const audio = document.getElementById("bluedream-player-audio");
+					const stillPaused =
+						!(audio instanceof HTMLAudioElement) || audio.paused || audio.ended;
+					if (stillPaused && !this.musicPlaying) {
+						this.dropAllPerched("paused");
+					}
+				}, 750);
+			}
+			this.renderLyricBubble();
+		}
+	};
+
+	private handleMusicLyric = (event: Event) => {
+		if (!(event instanceof CustomEvent) || !event.detail) return;
+		this.lyricState = event.detail as MusicLyricState;
+		if (this.hasPerchedActors()) {
+			this.renderLyricBubble();
+		}
+	};
+
+	private handleMusicPanelClosed = () => {
+		if (this.hasPerchedActors()) {
+			this.dropAllPerched("panel-closed");
 		}
 	};
 
 	private handleMusicError = () => {
-		if (this.resting || !this.actors) return;
-		this.showEmote("sweat", 2.4);
-		this.say("唔…这首歌信号受限啦", "navi");
+		if (this.isResting()) return;
+		const speakerId = this.isActorVisible("navi")
+			? "navi"
+			: this.getFirstVisibleActorId();
+		if (!speakerId) return;
+		const actor = this.actors.get(speakerId);
+		if (actor) this.showActorEmote(actor, "sweat", 2.4);
+		if (!this.hasPerchedActors()) {
+			this.say("唔…这首歌信号受限啦", speakerId);
+		}
 		this.ensureRunning();
 	};
 
-	private showEmote(kind: EmoteKind, duration: number) {
-		this.emoteKind = kind;
-		this.emoteTimer = duration;
-		this.emotePhase = 0;
-		this.lastEmoteFrame = -2;
+	private getFirstVisibleActorId(): string | null {
+		for (const actor of this.actorList) {
+			if (this.isActorVisible(actor.id)) return actor.id;
+		}
+		return null;
+	}
+
+	private showActorEmote(actor: PetActor, kind: EmoteKind, duration: number) {
+		if (!actor.def.hasEmote) return;
+		actor.emoteKind = kind;
+		actor.emoteTimer = duration;
+		actor.lastEmoteFrame = -2;
+	}
+
+	private hasPerchedActors(): boolean {
+		return this.actorList.some(
+			(actor) => actor.perchedOnProgress && this.isActorVisible(actor.id),
+		);
+	}
+
+	private setDragHover(active: boolean) {
+		if (this.playerDragHovered === active) return;
+		this.playerDragHovered = active;
+		this.getPlayerController()?.setPetDragHover?.(active);
+	}
+
+	private syncProgressPerchController() {
+		const anyPerched = this.hasPerchedActors();
+		this.getPlayerController()?.setPetPerched?.(anyPerched);
+		if (!anyPerched) {
+			this.leadPerchId = null;
+			this.hideLyricBubble();
+			return;
+		}
+		if (
+			!this.leadPerchId ||
+			!this.actors.get(this.leadPerchId)?.perchedOnProgress ||
+			!this.isActorVisible(this.leadPerchId)
+		) {
+			const first = this.actorList.find(
+				(a) => a.perchedOnProgress && this.isActorVisible(a.id),
+			);
+			this.leadPerchId = first?.id ?? null;
+		}
+		this.refreshLyricFromPlayer();
+	}
+
+	private dropAllPerched(reason: "paused" | "moved" | "panel-closed") {
+		let droppedAny = false;
+		for (const actor of this.actorList) {
+			if (!actor.perchedOnProgress) continue;
+			actor.perchedOnProgress = false;
+			actor.state = "air";
+			actor.vx = 0;
+			actor.vy = reason === "paused" ? 80 : 40;
+			if (reason === "paused") {
+				this.showActorEmote(actor, "shock", 1.2);
+			}
+			droppedAny = true;
+		}
+		if (droppedAny) {
+			this.setDragHover(false);
+			this.syncProgressPerchController();
+			this.ensureRunning();
+		}
 	}
 
 	private bindActor(actor: PetActor, signal: AbortSignal) {
@@ -343,13 +649,19 @@ class BlogOraclePet extends HTMLElement {
 				actor.dragSeconds = 0;
 				actor.dragMoved = false;
 				actor.carrier = null;
-				if (this.actors) {
-					const otherKind: PetKind = actor.kind === "navi" ? "pod" : "navi";
-					if (this.actors[otherKind].carrier === actor.kind) {
-						this.actors[otherKind].carrier = null;
-						this.actors[otherKind].vy = -40;
+				const wasPerched = actor.perchedOnProgress;
+				actor.perchedOnProgress = false;
+
+				for (const other of this.actorList) {
+					if (other.id !== actor.id && other.carrier === actor.id) {
+						other.carrier = null;
+						other.vy = -40;
 					}
 				}
+				if (wasPerched) {
+					this.syncProgressPerchController();
+				}
+
 				actor.state = "air";
 				actor.vx = 0;
 				actor.vy = 0;
@@ -362,7 +674,7 @@ class BlogOraclePet extends HTMLElement {
 				actor.dragOffsetY = event.clientY - rect.top;
 				actor.el.setPointerCapture(event.pointerId);
 				actor.el.classList.add("is-dragging");
-				this.showEmote("shock", 1.2);
+				this.showActorEmote(actor, "shock", 1.2);
 				this.ensureRunning();
 			},
 			{ signal },
@@ -387,9 +699,11 @@ class BlogOraclePet extends HTMLElement {
 				actor.pointerVy = Math.max(-420, Math.min(420, dy * 26));
 				if (Math.abs(dx) > 1.5) actor.facing = dx > 0 ? 1 : -1;
 				actor.x = this.clampX(targetX, actor.displayWidth);
-				actor.y = Math.max(-(window.innerHeight - 120), targetY);
+				actor.y = Math.max(-(window.innerHeight - 100), targetY);
 				actor.lastPointerX = event.clientX;
 				actor.lastPointerY = event.clientY;
+
+				this.updatePlayerHoverDuringDrag(actor, event.clientX, event.clientY);
 				this.renderPositions();
 			},
 			{ signal },
@@ -405,7 +719,18 @@ class BlogOraclePet extends HTMLElement {
 			}
 
 			if (!actor.dragMoved) {
+				this.setDragHover(false);
 				this.handleTap(actor);
+				return;
+			}
+
+			const dropResult = this.tryDropOnProgressBar(actor);
+			if (dropResult === "perched") {
+				this.setDragHover(false);
+				return;
+			}
+			this.setDragHover(false);
+			if (dropResult === "dropped-not-playing") {
 				return;
 			}
 
@@ -421,63 +746,163 @@ class BlogOraclePet extends HTMLElement {
 		actor.el.addEventListener("pointercancel", release, { signal });
 	}
 
+	private updatePlayerHoverDuringDrag(
+		actor: PetActor,
+		pointerX: number,
+		pointerY: number,
+	) {
+		if (!document.body.classList.contains("blog-home")) {
+			this.setDragHover(false);
+			return;
+		}
+		const info = this.getPlayerController()?.getProgressDropInfo?.();
+		if (!info) return;
+		const refRect = info.panelOpen
+			? (info.wrapRect ?? info.barRect ?? info.musicRect)
+			: info.musicRect;
+		if (!refRect || (refRect.width === 0 && refRect.height === 0)) {
+			this.setDragHover(false);
+			return;
+		}
+
+		const actorBottomY = window.innerHeight - 10 + actor.y;
+		const actorCenterX = actor.x + actor.displayWidth / 2;
+		const padding = this.playerDragHovered ? 135 : 85;
+		const nearPointer =
+			pointerX >= refRect.left - padding &&
+			pointerX <= refRect.right + padding &&
+			pointerY >= refRect.top - padding &&
+			pointerY <= refRect.bottom + padding;
+		const nearBody =
+			actorCenterX >= refRect.left - padding &&
+			actorCenterX <= refRect.right + padding &&
+			actorBottomY >= refRect.top - padding &&
+			actorBottomY <= refRect.bottom + padding;
+
+		this.setDragHover(nearPointer || nearBody);
+	}
+
+	private tryDropOnProgressBar(
+		actor: PetActor,
+	): "none" | "perched" | "dropped-not-playing" {
+		if (!document.body.classList.contains("blog-home")) return "none";
+		const info: ProgressDropInfo | undefined =
+			this.getPlayerController()?.getProgressDropInfo?.();
+		const barRect = info?.barRect;
+		if (
+			!info?.panelOpen ||
+			!barRect ||
+			barRect.width < 20 ||
+			barRect.top < 42
+		) {
+			return "none";
+		}
+
+		const actorCenterX = actor.x + actor.displayWidth / 2;
+		const actorBottomY = window.innerHeight - 10 + actor.y;
+		const inHoriz =
+			actorCenterX >= barRect.left - 24 && actorCenterX <= barRect.right + 24;
+		const inVert =
+			actorBottomY >= barRect.top - 72 && actorBottomY <= barRect.bottom + 46;
+
+		if (!inHoriz || !inVert) return "none";
+
+		// Music must be actively playing to perch on the progress bar
+		if (!this.musicPlaying && !this.musicLoading) {
+			actor.perchedOnProgress = false;
+			actor.carrier = null;
+			actor.state = "air";
+			actor.vx = 0;
+			actor.vy = Math.max(95, actor.pointerVy * 0.35);
+			actor.scaleX = 0.9;
+			actor.scaleY = 1.12;
+			this.showActorEmote(actor, "sweat", 1.8);
+			this.say("还没放歌呢，站不住掉下去啦 >_<", actor.id);
+			this.renderPositions();
+			return "dropped-not-playing";
+		}
+
+		actor.perchedOnProgress = true;
+		actor.carrier = null;
+		actor.state = "perch";
+		actor.vx = 0;
+		actor.vy = 0;
+		actor.perchRatio = clamp01(
+			(actorCenterX - barRect.left) / Math.max(1, barRect.width),
+		);
+		actor.scaleX = 1.18;
+		actor.scaleY = 0.84;
+		this.leadPerchId = actor.id;
+		this.showActorEmote(actor, "music", 2.0);
+		if (this.hud) this.hud.hidden = true;
+		this.syncProgressPerchController();
+		this.positionPerchedActor(actor, barRect, 1, 0);
+		this.renderPositions();
+		return "perched";
+	}
+
 	private stackHeightFor(base: PetActor): number {
-		return base.kind === "pod"
+		return base.def.kindStyle === "hover"
 			? Math.round(base.displayHeight * 0.68)
 			: Math.round(base.displayHeight * 0.78);
 	}
 
 	private tryStack(actor: PetActor): boolean {
-		if (!this.actors) return false;
-		const baseKind: PetKind = actor.kind === "navi" ? "pod" : "navi";
-		const base = this.actors[baseKind];
-		if (base.dragging) return false;
-
 		const actorCenter = actor.x + actor.displayWidth / 2;
-		const baseCenter = base.x + base.displayWidth / 2;
-		const stackHeight = this.stackHeightFor(base);
-		const nearX = Math.abs(actorCenter - baseCenter) < 46;
-		const aboveBase =
-			actor.y <= base.y - 8 && actor.y >= base.y - stackHeight - 48;
+		for (const base of this.actorList) {
+			if (base.id === actor.id || !this.isActorVisible(base.id)) continue;
+			if (base.dragging || base.perchedOnProgress) continue;
 
-		if (!nearX || !aboveBase) return false;
+			const baseCenter = base.x + base.displayWidth / 2;
+			const stackHeight = this.stackHeightFor(base);
+			const nearX = Math.abs(actorCenter - baseCenter) < 46;
+			const aboveBase =
+				actor.y <= base.y - 8 && actor.y >= base.y - stackHeight - 48;
+			if (!nearX || !aboveBase) continue;
 
-		actor.carrier = baseKind;
-		actor.vx = 0;
-		actor.vy = 0;
-		actor.x = baseCenter - actor.displayWidth / 2;
-		actor.y = base.y - stackHeight;
-		actor.state =
-			actor.kind === "navi" && this.musicPlaying ? "listen" : "idle";
-		actor.stateTimer = 4;
-		actor.scaleX = 1.18;
-		actor.scaleY = 0.84;
-		base.scaleX = 1.16;
-		base.scaleY = 0.86;
-		this.showEmote("love", 2.2);
-		this.say(
-			actor.kind === "navi" ? "高空棱镜视野已锁定 ★" : "浮游机顶层承托稳定！",
-			actor.kind,
-		);
-		this.renderPositions();
-		return true;
+			actor.carrier = base.id;
+			actor.vx = 0;
+			actor.vy = 0;
+			actor.x = baseCenter - actor.displayWidth / 2;
+			actor.y = base.y - stackHeight;
+			actor.state =
+				actor.def.kindStyle === "humanoid" && this.musicPlaying
+					? "listen"
+					: "idle";
+			actor.stateTimer = 4;
+			actor.scaleX = 1.18;
+			actor.scaleY = 0.84;
+			base.scaleX = 1.16;
+			base.scaleY = 0.86;
+			this.showActorEmote(actor, "love", 2.2);
+			this.say(
+				actor.id === "navi" ? "高空棱镜视野已锁定 ★" : "浮游机顶层承托稳定！",
+				actor.id,
+			);
+			this.renderPositions();
+			return true;
+		}
+		return false;
 	}
 
 	private handleTap(actor: PetActor) {
-		if (!this.actors) return;
 		this.idleSeconds = 0;
 
 		if (this.overdrive) {
 			this.overdrive = false;
 			this.clickTimes = [];
 			this.stage?.classList.remove("is-overdrive");
-			this.emoteKind = "none";
-			this.emoteTimer = 0;
-			actor.vy = -110;
-			actor.state = "air";
+			for (const item of this.actorList) {
+				item.emoteKind = "none";
+				item.emoteTimer = 0;
+			}
+			if (!actor.perchedOnProgress) {
+				actor.vy = -110;
+				actor.state = "air";
+			}
 			actor.scaleX = 0.9;
 			actor.scaleY = 1.1;
-			this.say("全息滤镜已收起，恢复日常巡航~", actor.kind);
+			this.say("全息滤镜已收起，恢复日常巡航~", actor.id);
 			return;
 		}
 
@@ -489,58 +914,88 @@ class BlogOraclePet extends HTMLElement {
 			this.clickTimes = [];
 			this.overdrive = true;
 			this.stage?.classList.add("is-overdrive");
-			this.showEmote("sparkle", 2.6);
-			this.actors.navi.vy = -180;
-			this.actors.navi.state = "air";
-			this.actors.pod.vy = -150;
-			this.actors.pod.state = "air";
-			this.say("★ PRISM OVERDRIVE · 全息支援全开！", actor.kind);
+			this.showActorEmote(actor, "sparkle", 2.6);
+			for (const item of this.actorList) {
+				if (!this.isActorVisible(item.id) || item.perchedOnProgress) continue;
+				item.vy = item.def.kindStyle === "humanoid" ? -180 : -150;
+				item.state = "air";
+			}
+			this.say("★ PRISM OVERDRIVE · 全息支援全开！", actor.id);
+			return;
+		}
+
+		if (actor.perchedOnProgress) {
+			actor.scaleX = 1.15;
+			actor.scaleY = 0.86;
+			this.showActorEmote(
+				actor,
+				this.clickTimes.length === 3 ? "vein" : "love",
+				1.8,
+			);
 			return;
 		}
 
 		if (this.clickTimes.length === 3) {
-			this.showEmote("vein", 1.7);
+			this.showActorEmote(actor, "vein", 1.7);
 			actor.vy = -140;
 			actor.state = "air";
-			this.say("喂！别一直戳我头顶的呆毛啦 💢", "navi");
+			this.say("喂！别一直戳我头顶啦 💢", actor.id);
 			return;
 		}
 
-		if (this.clickTimes.length === 2) {
-			this.showEmote("shock", 1.4);
-		} else {
-			this.showEmote("love", 1.9);
-		}
-
+		this.showActorEmote(
+			actor,
+			this.clickTimes.length === 2 ? "shock" : "love",
+			1.9,
+		);
 		actor.vy = -165;
 		actor.state = "air";
 		actor.scaleX = 0.84;
 		actor.scaleY = 1.18;
-		const line = LINES[this.lineIndex % LINES.length];
-		this.lineIndex += 1;
-		this.say(line, actor.kind);
+
+		const pool = actor.def.lines;
+		const line = pool[actor.lineIndex % pool.length];
+		actor.lineIndex += 1;
+		this.say(line, actor.id);
 	}
 
 	private handleCopy = () => {
-		if (this.resting || !this.actors) return;
-		const { navi, pod } = this.actors;
+		if (this.isResting()) return;
 		this.idleSeconds = 0;
-		this.showEmote("sparkle", 2.4);
-		if (!navi.dragging) {
-			navi.state = "hack";
-			navi.vx = 0;
-			navi.stateTimer = 4;
-			navi.scaleX = 1.1;
-			navi.scaleY = 0.92;
+
+		const navi = this.actors.get("navi");
+		const pod = this.actors.get("pod");
+		if (navi && this.isActorVisible("navi")) {
+			this.showActorEmote(navi, "sparkle", 2.4);
+			if (!navi.dragging && !navi.perchedOnProgress) {
+				navi.state = "hack";
+				navi.vx = 0;
+				navi.stateTimer = 4;
+				navi.scaleX = 1.1;
+				navi.scaleY = 0.92;
+			}
 		}
-		if (!pod.dragging && pod.carrier === null && pod.y >= -1) {
+		if (
+			pod &&
+			this.isActorVisible("pod") &&
+			!pod.dragging &&
+			!pod.perchedOnProgress &&
+			pod.carrier === null &&
+			pod.y >= -1
+		) {
 			pod.vy = -85;
 			pod.state = "air";
 		}
-		this.say("代码信号已捕获 · 写入棱镜缓存！", "navi");
+
+		if (!this.hasPerchedActors()) {
+			const speaker = this.isActorVisible("navi")
+				? "navi"
+				: this.getFirstVisibleActorId();
+			if (speaker) this.say("代码信号已捕获 · 写入棱镜缓存！", speaker);
+		}
 		window.clearTimeout(this.hackBurstTimer);
 		this.hackBurstTimer = window.setTimeout(() => {
-			if (navi.state === "hack") {
+			if (navi && navi.state === "hack") {
 				navi.state = this.musicPlaying ? "listen" : "idle";
 			}
 		}, 4000);
@@ -548,44 +1003,120 @@ class BlogOraclePet extends HTMLElement {
 	};
 
 	private handlePageChange = () => {
-		if (this.resting || !this.actors || this.reduced.matches) return;
-		const { pod } = this.actors;
-		if (!pod.dragging && pod.carrier === null && pod.y >= -1) {
+		if (!document.body.classList.contains("blog-home")) {
+			this.dropAllPerched("moved");
+		}
+		if (this.isResting() || this.reduced.matches) return;
+		const pod = this.actors.get("pod");
+		if (
+			pod &&
+			this.isActorVisible("pod") &&
+			!pod.dragging &&
+			!pod.perchedOnProgress &&
+			pod.carrier === null &&
+			pod.y >= -1
+		) {
 			pod.vy = -95;
 			pod.state = "air";
 		}
 	};
 
-	private toggleRest = () => {
-		this.resting = !this.resting;
-		localStorage.setItem(STORAGE_REST_KEY, this.resting ? "1" : "0");
-		this.applyRestState();
-		if (!this.resting) {
-			this.idleSeconds = 0;
-			this.showEmote(this.musicPlaying ? "music" : "love", 1.8);
-			this.say(
-				this.musicPlaying
-					? "Oracle 支援上线 · 继续陪你听歌 ♪"
-					: "Oracle 支援重新上线！",
-				"navi",
-			);
-		}
-		this.syncPlayback();
+	private cycleMode = () => {
+		const modes = this.getModes();
+		const idx = modes.indexOf(this.activeMode);
+		const nextMode = modes[(idx + 1) % modes.length];
+		this.setMode(nextMode);
 	};
 
-	private applyRestState() {
-		this.classList.toggle("is-resting", this.resting);
-		if (this.toggleBtn) {
-			this.toggleBtn.setAttribute("aria-pressed", String(!this.resting));
-			this.toggleBtn.title = this.resting
-				? "唤醒 Oracle 桌宠"
-				: "让 Oracle 桌宠休息";
+	private setMode(nextMode: string) {
+		this.activeMode = nextMode;
+		localStorage.setItem(STORAGE_MODE_KEY, nextMode);
+		localStorage.setItem(STORAGE_REST_KEY, nextMode === "off" ? "1" : "0");
+		this.applyModeState();
+
+		if (nextMode !== "off") {
+			this.idleSeconds = 0;
+			const announceTarget =
+				nextMode === "all"
+					? this.isActorVisible("navi")
+						? "navi"
+						: this.getFirstVisibleActorId()
+					: nextMode;
+			const targetActor = announceTarget
+				? this.actors.get(announceTarget)
+				: undefined;
+			if (targetActor) {
+				targetActor.displayWidth =
+					targetActor.canvas.clientWidth || targetActor.displayWidth;
+				targetActor.displayHeight =
+					targetActor.canvas.clientHeight || targetActor.displayHeight;
+				targetActor.x = this.clampX(targetActor.x, targetActor.displayWidth);
+				this.showActorEmote(
+					targetActor,
+					this.musicPlaying ? "music" : "love",
+					1.8,
+				);
+				if (!this.hasPerchedActors()) {
+					const label =
+						nextMode === "all" ? "全员出动" : `${targetActor.def.label} 支援`;
+					this.say(
+						this.musicPlaying ? `${label} · 继续一起听歌 ♪` : `${label}上线！`,
+						targetActor.id,
+					);
+				}
+			}
+			this.drawAll();
+			this.renderPositions();
 		}
+		this.syncPlayback();
 	}
 
-	private say(message: string, target: PetKind) {
-		if (!this.hud || !this.hudText || this.resting) return;
-		this.hudTarget = target;
+	private applyModeState() {
+		const resting = this.isResting();
+		this.classList.toggle("is-resting", resting);
+
+		const activeDef = PET_DEFINITIONS.find((d) => d.id === this.activeMode);
+		const modeText =
+			this.activeMode === "off"
+				? "OFF"
+				: this.activeMode === "all"
+					? "ALL"
+					: (activeDef?.label ?? this.activeMode.toUpperCase());
+
+		if (this.modeLabelEl) this.modeLabelEl.textContent = modeText;
+		if (this.modeBtn) {
+			this.modeBtn.setAttribute("aria-pressed", String(!resting));
+			this.modeBtn.title = `当前桌宠档位：${modeText}，点击切换（${[...PET_DEFINITIONS.map((d) => d.label), "OFF", "ALL"].join(" / ")}）`;
+		}
+
+		for (const actor of this.actorList) {
+			const visible = this.isActorVisible(actor.id);
+			actor.el.hidden = !visible;
+			if (!visible) {
+				actor.dragging = false;
+				actor.carrier = null;
+				if (actor.perchedOnProgress) {
+					actor.perchedOnProgress = false;
+					actor.y = 0;
+					actor.state = "idle";
+				}
+			} else if (actor.carrier && !this.isActorVisible(actor.carrier)) {
+				actor.carrier = null;
+				actor.vy = -40;
+				actor.state = "air";
+			}
+		}
+
+		if (resting && this.hud) {
+			this.hud.hidden = true;
+		}
+		this.syncProgressPerchController();
+	}
+
+	private say(message: string, targetId: string) {
+		if (!this.hud || !this.hudText || this.isResting()) return;
+		if (!this.isActorVisible(targetId)) return;
+		this.hudTargetId = targetId;
 		this.hudText.textContent = message;
 		this.hud.hidden = false;
 		this.positionHud();
@@ -602,17 +1133,23 @@ class BlogOraclePet extends HTMLElement {
 	}
 
 	private handleResize = () => {
-		if (!this.actors) return;
-		for (const actor of Object.values(this.actors)) {
-			actor.displayWidth = actor.canvas.clientWidth || actor.displayWidth;
-			actor.displayHeight = actor.canvas.clientHeight || actor.displayHeight;
-			actor.x = this.clampX(actor.x, actor.displayWidth);
+		for (const actor of this.actorList) {
+			if (!actor.el.hidden) {
+				actor.displayWidth = actor.canvas.clientWidth || actor.displayWidth;
+				actor.displayHeight = actor.canvas.clientHeight || actor.displayHeight;
+			}
+			if (!actor.perchedOnProgress) {
+				actor.x = this.clampX(actor.x, actor.displayWidth);
+			}
+		}
+		if (this.hasPerchedActors()) {
+			this.syncAllPerchedPositions(true);
 		}
 		this.renderPositions();
 	};
 
 	private syncPlayback = () => {
-		if (document.hidden || this.resting) {
+		if (document.hidden || this.isResting()) {
 			cancelAnimationFrame(this.rafId);
 			this.rafId = 0;
 			return;
@@ -621,50 +1158,160 @@ class BlogOraclePet extends HTMLElement {
 	};
 
 	private ensureRunning() {
-		if (this.rafId || document.hidden || this.resting) return;
+		if (this.rafId || document.hidden || this.isResting()) return;
 		this.lastTs = performance.now();
 		this.rafId = requestAnimationFrame(this.tick);
 	}
 
+	private getPerchedOrder(): PetActor[] {
+		return this.actorList.filter(
+			(a) => a.perchedOnProgress && this.isActorVisible(a.id),
+		);
+	}
+
+	private syncAllPerchedPositions(snap = false, dt = 0.016) {
+		const perched = this.getPerchedOrder();
+		if (!perched.length) return;
+		const info = this.getPlayerController()?.getProgressDropInfo?.();
+		const barRect = info?.barRect;
+		if (
+			!document.body.classList.contains("blog-home") ||
+			!info?.panelOpen ||
+			!barRect ||
+			barRect.width < 20 ||
+			barRect.top < 42
+		) {
+			this.dropAllPerched("moved");
+			return;
+		}
+		perched.forEach((actor, idx) => {
+			this.positionPerchedActor(actor, barRect, perched.length, idx, snap, dt);
+		});
+	}
+
+	private positionPerchedActor(
+		actor: PetActor,
+		barRect: DOMRect,
+		perchedCount: number,
+		perchIndex: number,
+		snap = true,
+		dt = 0.016,
+	) {
+		const isMobile = window.innerWidth <= 640;
+		const seatOffset = isMobile
+			? actor.def.seatOffsetMobile
+			: actor.def.seatOffsetDesktop;
+		const ratio = this.lyricState.hasDuration
+			? this.lyricState.progress
+			: actor.perchRatio;
+		const spreadStep = isMobile ? 28 : 42;
+		const spreadOffset = (perchIndex - (perchedCount - 1) / 2) * spreadStep;
+		const rawCenter = barRect.left + barRect.width * ratio + spreadOffset;
+		const minCenter = barRect.left - 8;
+		const maxCenter = barRect.right + 8;
+		const clampedCenter = Math.max(minCenter, Math.min(maxCenter, rawCenter));
+		const targetX = clampedCenter - actor.displayWidth / 2;
+		const targetY = Math.min(
+			0,
+			barRect.top + seatOffset - (window.innerHeight - 10),
+		);
+
+		if (snap) {
+			actor.x = targetX;
+		} else {
+			actor.x += (targetX - actor.x) * Math.min(1, dt * 10);
+		}
+		actor.y = targetY;
+		actor.facing = 1;
+	}
+
 	private tick = (now: number) => {
 		this.rafId = 0;
-		if (!this.actors || document.hidden || this.resting) return;
+		if (document.hidden || this.isResting()) return;
 
 		const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTs) / 1000));
 		this.lastTs = now;
 		this.idleSeconds += dt;
 		this.emotePhase += dt * (this.musicPlaying ? 4.4 : 4);
-		if (this.emoteTimer > 0) {
-			this.emoteTimer = Math.max(0, this.emoteTimer - dt);
-			if (this.emoteTimer === 0) this.emoteKind = "none";
-		}
 
 		const isReduced = this.reduced.matches;
-		const list: PetActor[] = [this.actors.pod, this.actors.navi];
+		const perchedActors = this.getPerchedOrder();
+		let perchBarRect: DOMRect | null = null;
+		if (perchedActors.length) {
+			const info = this.getPlayerController()?.getProgressDropInfo?.();
+			const candidate = info?.barRect ?? null;
+			if (
+				!document.body.classList.contains("blog-home") ||
+				!info?.panelOpen ||
+				!candidate ||
+				candidate.width < 20 ||
+				candidate.top < 42
+			) {
+				this.dropAllPerched("moved");
+			} else {
+				perchBarRect = candidate;
+			}
+		}
 
-		for (const actor of list) {
+		// Render hover actors first, then humanoids so humanoid appears on top when stacked
+		const ordered = [
+			...this.actorList.filter((a) => a.def.kindStyle === "hover"),
+			...this.actorList.filter((a) => a.def.kindStyle === "humanoid"),
+		];
+
+		for (const actor of ordered) {
+			if (!this.isActorVisible(actor.id)) continue;
+
+			if (actor.emoteTimer > 0) {
+				actor.emoteTimer = Math.max(0, actor.emoteTimer - dt);
+				if (actor.emoteTimer === 0) actor.emoteKind = "none";
+			}
+
 			const phaseRate =
-				actor.state === "listen" ? 4.4 : actor.state === "hack" ? 5.2 : 3.8;
+				actor.state === "listen" || actor.state === "perch"
+					? 4.4
+					: actor.state === "hack"
+						? 5.2
+						: 3.8;
 			actor.animPhase += dt * phaseRate;
 			actor.scaleX += (1 - actor.scaleX) * Math.min(1, dt * 12);
 			actor.scaleY += (1 - actor.scaleY) * Math.min(1, dt * 12);
 
 			if (actor.dragging) {
 				actor.dragSeconds += dt;
-				if (actor.dragSeconds > 1.8 && this.emoteKind !== "sweat") {
-					this.showEmote("sweat", 1.8);
+				if (actor.dragSeconds > 1.8 && actor.emoteKind !== "sweat") {
+					this.showActorEmote(actor, "sweat", 1.8);
 				}
 				continue;
 			}
 
-			if (actor.carrier) {
-				const base = this.actors[actor.carrier];
-				actor.x = base.x + (base.displayWidth - actor.displayWidth) / 2;
-				actor.y = base.y - this.stackHeightFor(base);
-				actor.facing = base.facing;
-				actor.state =
-					actor.kind === "navi" && this.musicPlaying ? "listen" : "idle";
+			if (actor.perchedOnProgress && perchBarRect) {
+				const perchIdx = perchedActors.indexOf(actor);
+				this.positionPerchedActor(
+					actor,
+					perchBarRect,
+					perchedActors.length,
+					Math.max(0, perchIdx),
+					false,
+					dt,
+				);
 				continue;
+			}
+
+			if (actor.carrier) {
+				const base = this.actors.get(actor.carrier);
+				if (base && this.isActorVisible(base.id) && !base.perchedOnProgress) {
+					actor.x = base.x + (base.displayWidth - actor.displayWidth) / 2;
+					actor.y = base.y - this.stackHeightFor(base);
+					actor.facing = base.facing;
+					actor.state =
+						actor.def.kindStyle === "humanoid" && this.musicPlaying
+							? "listen"
+							: "idle";
+					continue;
+				}
+				actor.carrier = null;
+				actor.vy = -30;
 			}
 
 			if (actor.y < 0 || actor.vy < 0) {
@@ -681,14 +1328,16 @@ class BlogOraclePet extends HTMLElement {
 						actor.scaleX = 1.22;
 						actor.scaleY = 0.8;
 						if (impactSpeed > 230) {
-							this.showEmote("dizzy", 2.0);
-							this.say("呜哇——天旋地转 @_@", actor.kind);
+							this.showActorEmote(actor, "dizzy", 2.0);
+							this.say("呜哇——天旋地转 @_@", actor.id);
 						}
 					} else {
 						actor.vy = 0;
 						actor.vx = 0;
 						actor.state =
-							actor.kind === "navi" && this.musicPlaying ? "listen" : "idle";
+							actor.def.kindStyle === "humanoid" && this.musicPlaying
+								? "listen"
+								: "idle";
 						actor.stateTimer = 1.8;
 						actor.scaleX = 1.15;
 						actor.scaleY = 0.87;
@@ -700,14 +1349,15 @@ class BlogOraclePet extends HTMLElement {
 			if (isReduced) {
 				actor.vx = 0;
 				actor.state =
-					actor.kind === "navi" && this.musicPlaying ? "listen" : "idle";
+					actor.def.kindStyle === "humanoid" && this.musicPlaying
+						? "listen"
+						: "idle";
 				continue;
 			}
 
-			// Music playback overrides roaming/sleep on Navi into blissful listen groove
 			if (
 				this.musicPlaying &&
-				actor.kind === "navi" &&
+				actor.def.kindStyle === "humanoid" &&
 				actor.state !== "hack"
 			) {
 				actor.state = "listen";
@@ -717,7 +1367,7 @@ class BlogOraclePet extends HTMLElement {
 
 			if (
 				this.idleSeconds > 28 &&
-				actor.kind === "navi" &&
+				actor.def.kindStyle === "humanoid" &&
 				actor.state !== "hack"
 			) {
 				actor.state = "sleep";
@@ -748,7 +1398,7 @@ class BlogOraclePet extends HTMLElement {
 
 	private pickNextState(actor: PetActor) {
 		const roll = Math.random();
-		if (actor.kind === "navi") {
+		if (actor.def.kindStyle === "humanoid") {
 			if (this.musicPlaying) {
 				actor.state = "listen";
 				actor.vx = 0;
@@ -789,20 +1439,28 @@ class BlogOraclePet extends HTMLElement {
 	}
 
 	private drawAll() {
-		if (!this.actors) return;
-		this.drawNavi(this.actors.navi);
-		this.drawPod(this.actors.pod);
-		this.drawEmote(this.actors.navi);
+		for (const actor of this.actorList) {
+			if (!this.isActorVisible(actor.id)) continue;
+			if (actor.def.kindStyle === "humanoid") {
+				this.drawHumanoid(actor);
+			} else {
+				this.drawHover(actor);
+			}
+			this.drawEmote(actor);
+		}
 	}
 
-	private drawNavi(actor: PetActor) {
-		const { ctx, frameSize, state, animPhase, facing, sheet } = actor;
+	private drawHumanoid(actor: PetActor) {
+		const { ctx, def, state, animPhase, facing, sheet } = actor;
+		const frameSize = def.frameSize;
 		if (!sheet) return;
 		ctx.clearRect(0, 0, frameSize, frameSize);
 		ctx.imageSmoothingEnabled = false;
 
 		let frameIndex = 0;
-		if (state === "listen") {
+		if (state === "perch") {
+			frameIndex = Math.floor(animPhase) % 2 === 0 ? 9 : 10;
+		} else if (state === "listen") {
 			frameIndex = Math.floor(animPhase) % 2 === 0 ? 6 : 7;
 		} else if (state === "hack") {
 			frameIndex = Math.floor(animPhase) % 2 === 0 ? 4 : 5;
@@ -833,14 +1491,15 @@ class BlogOraclePet extends HTMLElement {
 		ctx.restore();
 	}
 
-	private drawPod(actor: PetActor) {
-		const { ctx, frameSize, animPhase, state, sheet } = actor;
+	private drawHover(actor: PetActor) {
+		const { ctx, def, animPhase, state, sheet } = actor;
+		const frameSize = def.frameSize;
 		if (!sheet) return;
 		ctx.clearRect(0, 0, frameSize, frameSize);
 		ctx.imageSmoothingEnabled = false;
 
 		const bob = state !== "air" && Math.sin(animPhase * 2) > 0 ? 1 : 0;
-		const frameIndex = (this.musicPlaying ? 2 : 0) + bob;
+		const frameIndex = (this.musicPlaying || state === "perch" ? 2 : 0) + bob;
 		ctx.drawImage(
 			sheet,
 			frameIndex * frameSize,
@@ -854,24 +1513,26 @@ class BlogOraclePet extends HTMLElement {
 		);
 	}
 
-	private resolveActiveEmote(navi: PetActor): EmoteKind {
-		if (this.emoteTimer > 0 && this.emoteKind !== "none") {
-			return this.emoteKind;
+	private resolveActiveEmote(actor: PetActor): EmoteKind {
+		if (actor.emoteTimer > 0 && actor.emoteKind !== "none") {
+			return actor.emoteKind;
 		}
-		if (navi.state === "sleep") return "sleep";
-		if (this.musicPlaying) return "music";
+		if (actor.state === "sleep") return "sleep";
+		if (actor.def.kindStyle === "humanoid" && this.musicPlaying) return "music";
+		if (actor.perchedOnProgress && this.musicPlaying) return "music";
 		return "none";
 	}
 
-	private drawEmote(navi: PetActor) {
-		if (!this.emoteCanvas || !this.emoteCtx || !this.emoteSheet) return;
-		const active = this.resolveActiveEmote(navi);
+	private drawEmote(actor: PetActor) {
+		const { emoteCanvas, emoteCtx } = actor;
+		if (!emoteCanvas || !emoteCtx || !this.emoteSheet) return;
+		const active = this.resolveActiveEmote(actor);
 		if (active === "none") {
-			if (this.lastEmoteFrame !== -1) {
-				this.emoteCtx.clearRect(0, 0, 16, 16);
-				this.lastEmoteFrame = -1;
+			if (actor.lastEmoteFrame !== -1) {
+				emoteCtx.clearRect(0, 0, 16, 16);
+				actor.lastEmoteFrame = -1;
 			}
-			this.emoteCanvas.style.transform = "";
+			emoteCanvas.style.transform = "";
 			return;
 		}
 
@@ -880,10 +1541,10 @@ class BlogOraclePet extends HTMLElement {
 			frameIndex = 1;
 		}
 
-		if (frameIndex !== this.lastEmoteFrame) {
-			this.emoteCtx.clearRect(0, 0, 16, 16);
-			this.emoteCtx.imageSmoothingEnabled = false;
-			this.emoteCtx.drawImage(
+		if (frameIndex !== actor.lastEmoteFrame) {
+			emoteCtx.clearRect(0, 0, 16, 16);
+			emoteCtx.imageSmoothingEnabled = false;
+			emoteCtx.drawImage(
 				this.emoteSheet,
 				frameIndex * 16,
 				0,
@@ -894,11 +1555,11 @@ class BlogOraclePet extends HTMLElement {
 				16,
 				16,
 			);
-			this.lastEmoteFrame = frameIndex;
+			actor.lastEmoteFrame = frameIndex;
 		}
 
 		if (this.reduced.matches) {
-			this.emoteCanvas.style.transform = "";
+			emoteCanvas.style.transform = "";
 			return;
 		}
 
@@ -912,25 +1573,102 @@ class BlogOraclePet extends HTMLElement {
 			rot = Math.round(Math.sin(this.emotePhase * 3.5) * 10);
 			dy = -2;
 		}
-		this.emoteCanvas.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg)`;
+		emoteCanvas.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg)`;
 	}
 
 	private renderPositions() {
-		if (!this.actors) return;
-		for (const actor of Object.values(this.actors)) {
+		for (const actor of this.actorList) {
+			if (!this.isActorVisible(actor.id)) continue;
 			actor.el.style.transform = `translate3d(${Math.round(actor.x)}px, ${Math.round(actor.y)}px, 0) scale(${actor.scaleX.toFixed(3)}, ${actor.scaleY.toFixed(3)})`;
 		}
 		this.positionHud();
+		this.positionLyricBubble();
 	}
 
 	private positionHud() {
-		if (!this.hud || this.hud.hidden || !this.actors) return;
-		const actor = this.actors[this.hudTarget];
+		if (!this.hud || this.hud.hidden) return;
+		const actor = this.actors.get(this.hudTargetId);
+		if (!actor || !this.isActorVisible(actor.id)) {
+			this.hud.hidden = true;
+			return;
+		}
 		const centerX = actor.x + actor.displayWidth / 2;
 		const safeX = Math.max(120, Math.min(window.innerWidth - 120, centerX));
 		const bottomOffset = Math.max(96, actor.displayHeight - actor.y + 18);
 		this.hud.style.left = `${Math.round(safeX)}px`;
 		this.hud.style.bottom = `${Math.round(bottomOffset)}px`;
+	}
+
+	private hideLyricBubble() {
+		if (this.lyricBubble) {
+			this.lyricBubble.hidden = true;
+		}
+		this.lastBubbleSignature = "";
+	}
+
+	private renderLyricBubble() {
+		if (!this.lyricBubble || !this.lyricTextEl || !this.lyricSubEl) return;
+		if (this.isResting() || !this.hasPerchedActors()) {
+			this.hideLyricBubble();
+			return;
+		}
+
+		const pure = this.lyricState.pureMusic;
+		const mainText = pure ? "🎶" : this.lyricState.line || "🎶";
+		const subText = pure ? "" : this.lyricState.trans || "";
+		const sig = `${pure ? "P" : "L"}:${mainText}|${subText}`;
+
+		this.lyricBubble.classList.toggle("is-pure-music", pure);
+		if (sig !== this.lastBubbleSignature) {
+			this.lastBubbleSignature = sig;
+			this.lyricTextEl.textContent = mainText;
+			if (subText) {
+				this.lyricSubEl.textContent = subText;
+				this.lyricSubEl.hidden = false;
+			} else {
+				this.lyricSubEl.textContent = "";
+				this.lyricSubEl.hidden = true;
+			}
+			// Re-trigger line entrance animation cleanly
+			this.lyricTextEl.style.animation = "none";
+			void this.lyricTextEl.offsetWidth;
+			this.lyricTextEl.style.animation = "";
+		}
+
+		this.lyricBubble.hidden = false;
+		this.positionLyricBubble();
+	}
+
+	private positionLyricBubble() {
+		if (!this.lyricBubble || this.lyricBubble.hidden) return;
+		const leadId = this.leadPerchId;
+		const actor = leadId ? this.actors.get(leadId) : undefined;
+		if (!actor || !actor.perchedOnProgress || !this.isActorVisible(actor.id)) {
+			this.hideLyricBubble();
+			return;
+		}
+
+		const actorLeft = actor.x;
+		const actorRight = actor.x + actor.displayWidth;
+		const actorTop = window.innerHeight - 10 + actor.y - actor.displayHeight;
+		const anchorY = Math.max(
+			66,
+			Math.min(window.innerHeight - 54, actorTop + actor.displayHeight * 0.42),
+		);
+
+		const leftRoom = actorLeft - 14;
+		const rightRoom = window.innerWidth - actorRight - 14;
+		const placeLeft = leftRoom >= 176 || leftRoom >= rightRoom;
+
+		this.lyricBubble.dataset.side = placeLeft ? "left" : "right";
+		if (placeLeft) {
+			const x = Math.max(185, actorLeft - 10);
+			this.lyricBubble.style.left = `${Math.round(x)}px`;
+		} else {
+			const x = Math.min(window.innerWidth - 185, actorRight + 10);
+			this.lyricBubble.style.left = `${Math.round(x)}px`;
+		}
+		this.lyricBubble.style.top = `${Math.round(anchorY)}px`;
 	}
 }
 

@@ -5,6 +5,7 @@ import { url } from "../utils/url-utils";
 <blog-oracle-pet
 	class="oracle-root"
 	data-pagefind-ignore
+	data-pet-base={url("/pets/")}
 	data-navi-src={url("/pets/navi-sheet.png")}
 	data-pod-src={url("/pets/pod-sheet.png")}
 	data-emote-src={url("/pets/emotes-sheet.png")}
@@ -15,36 +16,34 @@ import { url } from "../utils/url-utils";
 			<span data-oracle-text></span>
 		</div>
 		<div
-			class="oracle-actor oracle-pod"
-			data-actor="pod"
-			role="button"
-			tabindex="0"
-			aria-label="黑曜棱镜浮游机，可拖拽或点击互动"
+			class="oracle-lyric-bubble"
+			data-oracle-lyric-bubble
+			data-side="left"
+			hidden
+			role="status"
+			aria-live="polite"
 		>
-			<canvas width="24" height="24"></canvas>
+			<span class="oracle-lyric-dot" aria-hidden="true"></span>
+			<div class="oracle-lyric-lines">
+				<span class="oracle-lyric-text" data-oracle-lyric-text></span>
+				<span class="oracle-lyric-sub" data-oracle-lyric-sub hidden></span>
+			</div>
 		</div>
-		<div
-			class="oracle-actor oracle-navi"
-			data-actor="navi"
-			role="button"
-			tabindex="0"
-			aria-label="Oracle 像素伙伴，可拖拽、叠叠乐、听歌或连击触发彩蛋"
-		>
-			<canvas class="oracle-emote" width="16" height="16" aria-hidden="true"></canvas>
-			<canvas class="oracle-body" width="32" height="32"></canvas>
-		</div>
+		<div class="oracle-actors" data-oracle-actors></div>
 	</div>
 
-	<button
-		type="button"
-		class="oracle-toggle liquid-card font-display"
-		data-oracle-toggle
-		aria-pressed="true"
-		title="让 Oracle 桌宠休息"
-	>
-		<span class="oracle-dot" aria-hidden="true"></span>
-		<span>NAVI</span>
-	</button>
+	<div class="oracle-controls">
+		<button
+			type="button"
+			class="oracle-toggle liquid-card font-display"
+			data-oracle-mode
+			aria-pressed="true"
+			title="切换桌宠出战档位（角色 / OFF / ALL）"
+		>
+			<span class="oracle-dot" aria-hidden="true"></span>
+			<span data-oracle-mode-label>ALL</span>
+		</button>
+	</div>
 </blog-oracle-pet>
 
 <style>
@@ -67,7 +66,7 @@ import { url } from "../utils/url-utils";
 		display: none;
 	}
 
-	.oracle-actor {
+	:global(.oracle-actor) {
 		position: fixed;
 		left: 0;
 		bottom: 0.625rem;
@@ -80,25 +79,29 @@ import { url } from "../utils/url-utils";
 		transition: filter 220ms ease;
 	}
 
-	.oracle-actor:active,
-	.oracle-actor.is-dragging {
+	:global(.oracle-actor[hidden]) {
+		display: none;
+	}
+
+	:global(.oracle-actor:active),
+	:global(.oracle-actor.is-dragging) {
 		cursor: grabbing;
 	}
 
-	.oracle-actor canvas {
+	:global(.oracle-actor canvas) {
 		display: block;
 		image-rendering: pixelated;
 	}
 
-	.oracle-navi .oracle-body {
-		width: 96px;
-		height: 96px;
+	:global(.oracle-actor .oracle-body) {
+		width: var(--pet-size, 72px);
+		height: var(--pet-size, 72px);
 	}
 
-	.oracle-navi .oracle-emote {
+	:global(.oracle-actor .oracle-emote) {
 		position: absolute;
-		left: 62px;
-		top: -6px;
+		left: var(--emote-left, 62px);
+		top: var(--emote-top, -6px);
 		width: 24px;
 		height: 24px;
 		pointer-events: none;
@@ -106,16 +109,7 @@ import { url } from "../utils/url-utils";
 		will-change: transform;
 	}
 
-	.oracle-navi .oracle-emote:empty {
-		display: block;
-	}
-
-	.oracle-pod canvas {
-		width: 72px;
-		height: 72px;
-	}
-
-	.oracle-stage.is-overdrive .oracle-actor {
+	.oracle-stage.is-overdrive :global(.oracle-actor) {
 		animation: prism-aurora 2.4s linear infinite;
 	}
 
@@ -147,8 +141,119 @@ import { url } from "../utils/url-utils";
 		z-index: 46;
 	}
 
-	.oracle-hud[hidden] {
+	.oracle-hud[hidden],
+	.oracle-lyric-bubble[hidden] {
 		display: none;
+	}
+
+	.oracle-lyric-bubble {
+		position: fixed;
+		max-width: min(16.5rem, calc(100vw - 7.5rem));
+		padding: 0.48rem 0.78rem;
+		border-radius: 0.95rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.46rem;
+		font-size: 0.84rem;
+		line-height: 1.42;
+		background: rgb(242 249 255 / 0.92);
+		color: #16324f;
+		border: 1px solid rgb(255 255 255 / 0.82);
+		box-shadow: 0 8px 22px rgb(8 18 36 / 0.24);
+		backdrop-filter: blur(14px) saturate(145%);
+		-webkit-backdrop-filter: blur(14px) saturate(145%);
+		pointer-events: none;
+		z-index: 10002;
+		transform: translate(-100%, -50%);
+	}
+
+	:global(.dark) .oracle-lyric-bubble {
+		background: rgb(15 28 46 / 0.9);
+		color: #e8f3ff;
+		border-color: rgb(148 197 255 / 0.32);
+	}
+
+	.oracle-lyric-bubble[data-side="right"] {
+		transform: translate(0, -50%);
+	}
+
+	.oracle-lyric-bubble::after {
+		content: "";
+		position: absolute;
+		top: 50%;
+		width: 8px;
+		height: 8px;
+		background: rgb(242 249 255 / 0.92);
+		border-radius: 1.5px;
+		transform: translateY(-50%) rotate(45deg);
+		pointer-events: none;
+	}
+
+	:global(.dark) .oracle-lyric-bubble::after {
+		background: rgb(15 28 46 / 0.9);
+	}
+
+	.oracle-lyric-bubble[data-side="left"]::after {
+		right: -4px;
+	}
+
+	.oracle-lyric-bubble[data-side="right"]::after {
+		left: -4px;
+	}
+
+	.oracle-lyric-dot {
+		flex: none;
+		width: 0.42rem;
+		height: 0.42rem;
+		border-radius: 50%;
+		background: #38bdf8;
+		box-shadow: 0 0 8px rgb(56 189 248 / 0.8);
+	}
+
+	.oracle-lyric-lines {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	.oracle-lyric-text {
+		font-weight: 600;
+		word-break: break-word;
+		animation: oracle-lyric-pop 240ms cubic-bezier(.22, 1, .36, 1);
+	}
+
+	.oracle-lyric-sub {
+		font-size: 0.74rem;
+		opacity: 0.78;
+		margin-top: 0.1rem;
+		word-break: break-word;
+	}
+
+	.oracle-lyric-bubble.is-pure-music .oracle-lyric-text {
+		font-size: 1.1rem;
+		line-height: 1.1;
+		padding-inline: 0.12rem;
+		animation: oracle-note-sway 1.4s ease-in-out infinite;
+	}
+
+	@keyframes oracle-lyric-pop {
+		from {
+			opacity: 0;
+			transform: translateY(4px);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+
+	@keyframes oracle-note-sway {
+		0%, 100% {
+			transform: translateY(0) rotate(-6deg);
+		}
+		50% {
+			transform: translateY(-2px) rotate(6deg);
+		}
 	}
 
 	.oracle-dot {
@@ -158,22 +263,33 @@ import { url } from "../utils/url-utils";
 		border-radius: 50%;
 		background: #34d399;
 		box-shadow: 0 0 8px rgb(52 211 153 / 0.8);
+		transition: background 180ms ease, box-shadow 180ms ease;
 	}
 
-	.oracle-root.is-resting .oracle-toggle .oracle-dot {
+	.oracle-toggle[aria-pressed="false"] .oracle-dot {
 		background: #94a3b8;
 		box-shadow: none;
 	}
 
-	.oracle-toggle {
+	.oracle-controls {
 		position: fixed;
 		left: 0.75rem;
 		bottom: 0.75rem;
 		z-index: 46;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.42rem;
+		pointer-events: none;
+	}
+
+	.oracle-toggle {
 		pointer-events: auto;
 		display: inline-flex;
 		align-items: center;
+		justify-content: flex-start;
 		gap: 0.42rem;
+		min-width: 5.2rem;
 		height: 2rem;
 		padding: 0 0.72rem;
 		border-radius: 999px;
@@ -182,36 +298,43 @@ import { url } from "../utils/url-utils";
 		letter-spacing: 0.06em;
 		color: inherit;
 		cursor: pointer;
+		white-space: nowrap;
 	}
 
 	@media (max-width: 640px) {
-		.oracle-navi .oracle-body {
-			width: 64px;
-			height: 64px;
+		:global(.oracle-actor .oracle-body) {
+			width: var(--pet-mobile-size, 48px);
+			height: var(--pet-mobile-size, 48px);
 		}
 
-		.oracle-navi .oracle-emote {
-			left: 42px;
-			top: -4px;
+		:global(.oracle-actor .oracle-emote) {
+			left: var(--emote-mobile-left, 42px);
+			top: var(--emote-mobile-top, -4px);
 			width: 16px;
 			height: 16px;
 		}
 
-		.oracle-pod canvas {
-			width: 48px;
-			height: 48px;
-		}
-
-		.oracle-toggle {
+		.oracle-controls {
 			left: 0.55rem;
 			bottom: 0.55rem;
+		}
+
+		.oracle-lyric-bubble {
+			max-width: min(12.5rem, calc(100vw - 5rem));
+			font-size: 0.78rem;
+			padding: 0.38rem 0.62rem;
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.oracle-stage.is-overdrive .oracle-actor {
+		.oracle-stage.is-overdrive :global(.oracle-actor) {
 			animation: none;
 			filter: drop-shadow(0 0 8px rgb(52 211 153 / 0.8));
+		}
+
+		.oracle-lyric-text,
+		.oracle-lyric-bubble.is-pure-music .oracle-lyric-text {
+			animation: none;
 		}
 	}
 </style>
