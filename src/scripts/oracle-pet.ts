@@ -12,6 +12,13 @@ type EmoteKind =
 	| "vein"
 	| "sleep";
 
+interface PetForm {
+	id: string;
+	label: string;
+	stackHeightRatio: number;
+	emoteDrop: number;
+}
+
 interface PetDefinition {
 	id: string;
 	label: string;
@@ -29,7 +36,9 @@ interface PetDefinition {
 	defaultVx: number;
 	defaultFacing: 1 | -1;
 	startOffsetX: number;
+	stackLine: string;
 	lines: string[];
+	forms?: readonly [PetForm, PetForm];
 }
 
 interface PetActor {
@@ -43,6 +52,8 @@ interface PetActor {
 	displayWidth: number;
 	displayHeight: number;
 	sheet: HTMLImageElement | null;
+	formIndex: 0 | 1;
+	tapTimer: number;
 	x: number;
 	y: number;
 	vx: number;
@@ -90,6 +101,7 @@ const PET_DEFINITIONS: PetDefinition[] = [
 		defaultVx: 24,
 		defaultFacing: 1,
 		startOffsetX: 0,
+		stackLine: "高空棱镜视野已锁定 ★",
 		lines: [
 			"Oracle 导航上线，支援就交给我吧！",
 			"把我拖到正在播放的进度条上，歌词会浮在我身边 ♪",
@@ -117,6 +129,7 @@ const PET_DEFINITIONS: PetDefinition[] = [
 		defaultVx: -20,
 		defaultFacing: -1,
 		startOffsetX: 184,
+		stackLine: "站上最高舞台啦 ♪",
 		lines: [
 			"01 号电子歌姬 MIKU 报到，今天想听什么歌？♪",
 			"把我拖到播放中的进度条上，我来给你伴唱显示歌词哦~",
@@ -143,6 +156,7 @@ const PET_DEFINITIONS: PetDefinition[] = [
 		defaultVx: -16,
 		defaultFacing: -1,
 		startOffsetX: 94,
+		stackLine: "浮游机顶层承托稳定！",
 		lines: [
 			"POD-042 待命中 · 全向光学雷达在线",
 			"正在监听歌单声波频谱，拖到进度条试试？",
@@ -150,10 +164,48 @@ const PET_DEFINITIONS: PetDefinition[] = [
 			"棱镜护盾能量 100%，全航线巡航正常",
 		],
 	},
+	{
+		id: "rimuru",
+		label: "RIMURU",
+		ariaLabel: "利姆鲁，连续点击两次切换形态",
+		spriteFile: "rimuru-sheet.png",
+		frameSize: 32,
+		desktopSize: 96,
+		mobileSize: 64,
+		kindStyle: "humanoid",
+		hasEmote: true,
+		emoteOffsetDesktop: [62, -6],
+		emoteOffsetMobile: [42, -4],
+		seatOffsetDesktop: 12,
+		seatOffsetMobile: 8,
+		defaultVx: 22,
+		defaultFacing: 1,
+		startOffsetX: 272,
+		stackLine: "这儿视野真不错！",
+		lines: [
+			"我叫利姆鲁，今天也来这里散散步！",
+			"人形和史莱姆，想看哪个就连续点我两下。",
+			"把我拖到音乐进度条上，一起听听看吧 ♪",
+		],
+		forms: [
+			{ id: "human", label: "人形", stackHeightRatio: 0.78, emoteDrop: 0 },
+			{
+				id: "slime",
+				label: "史莱姆形态",
+				stackHeightRatio: 0.43,
+				emoteDrop: 0.36,
+			},
+		],
+	},
 ];
 
 const STORAGE_MODE_KEY = "bluedream-oracle-mode";
 const STORAGE_REST_KEY = "bluedream-oracle-rest";
+const DOUBLE_TAP_MS = 380;
+
+function getFormStorageKey(id: string): string {
+	return `bluedream-oracle-${id}-form`;
+}
 
 const EMOTE_FRAMES: Record<Exclude<EmoteKind, "none">, number> = {
 	music: 0,
@@ -350,6 +402,7 @@ class BlogOraclePet extends HTMLElement {
 		window.clearTimeout(this.hudTimer);
 		window.clearTimeout(this.hackBurstTimer);
 		window.clearTimeout(this.pauseDropTimer);
+		for (const actor of this.actorList) this.clearPendingTap(actor);
 		this.getPlayerController()?.setPetDragHover?.(false);
 		this.getPlayerController()?.setPetPerched?.(false);
 	}
@@ -419,8 +472,11 @@ class BlogOraclePet extends HTMLElement {
 				: def.desktopSize;
 			const startX = Math.min(
 				width - initialDisplay - 24,
-				baseStartX + def.startOffsetX,
+				baseStartX + def.startOffsetX * (isMobileViewport ? 0.62 : 1),
 			);
+			const savedForm = def.forms
+				? localStorage.getItem(getFormStorageKey(def.id))
+				: null;
 
 			const actor: PetActor = {
 				def,
@@ -433,6 +489,8 @@ class BlogOraclePet extends HTMLElement {
 				displayWidth: bodyCanvas.clientWidth || initialDisplay,
 				displayHeight: bodyCanvas.clientHeight || initialDisplay,
 				sheet: null,
+				formIndex: def.forms?.[1].id === savedForm ? 1 : 0,
+				tapTimer: 0,
 				x: Math.max(76, startX),
 				y: 0,
 				vx: def.defaultVx,
@@ -461,6 +519,7 @@ class BlogOraclePet extends HTMLElement {
 				pointerVy: 0,
 			};
 
+			this.updateActorForm(actor);
 			this.actors.set(def.id, actor);
 			this.actorList.push(actor);
 		}
@@ -675,42 +734,50 @@ class BlogOraclePet extends HTMLElement {
 	}
 
 	private bindActor(actor: PetActor, signal: AbortSignal) {
+		let pointerId: number | null = null;
+		const startDrag = () => {
+			this.clearPendingTap(actor);
+			actor.dragging = true;
+			actor.dragSeconds = 0;
+			actor.carrier = null;
+			const wasPerched = actor.perchedOnProgress;
+			actor.perchedOnProgress = false;
+
+			for (const other of this.actorList) {
+				if (other.carrier === actor.id) {
+					other.carrier = null;
+					other.vy = -40;
+				}
+			}
+			if (wasPerched) {
+				this.syncProgressPerchController();
+			}
+
+			actor.state = "air";
+			actor.vx = 0;
+			actor.vy = 0;
+			actor.pointerVx = 0;
+			actor.pointerVy = 0;
+			actor.el.classList.add("is-dragging");
+			this.showActorEmote(actor, "shock", 1.2);
+			this.ensureRunning();
+		};
+
 		actor.el.addEventListener(
 			"pointerdown",
 			(event) => {
-				if (event.button !== 0 && event.pointerType === "mouse") return;
+				if (!event.isPrimary || event.button !== 0 || pointerId !== null)
+					return;
+				pointerId = event.pointerId;
 				this.idleSeconds = 0;
-				actor.dragging = true;
-				actor.dragSeconds = 0;
 				actor.dragMoved = false;
-				actor.carrier = null;
-				const wasPerched = actor.perchedOnProgress;
-				actor.perchedOnProgress = false;
-
-				for (const other of this.actorList) {
-					if (other.id !== actor.id && other.carrier === actor.id) {
-						other.carrier = null;
-						other.vy = -40;
-					}
-				}
-				if (wasPerched) {
-					this.syncProgressPerchController();
-				}
-
-				actor.state = "air";
-				actor.vx = 0;
-				actor.vy = 0;
-				actor.pointerVx = 0;
-				actor.pointerVy = 0;
 				actor.lastPointerX = event.clientX;
 				actor.lastPointerY = event.clientY;
 				const rect = actor.el.getBoundingClientRect();
 				actor.dragOffsetX = event.clientX - rect.left;
 				actor.dragOffsetY = event.clientY - rect.top;
 				actor.el.setPointerCapture(event.pointerId);
-				actor.el.classList.add("is-dragging");
-				this.showActorEmote(actor, "shock", 1.2);
-				this.ensureRunning();
+				if (!actor.def.forms) startDrag();
 			},
 			{ signal },
 		);
@@ -718,9 +785,14 @@ class BlogOraclePet extends HTMLElement {
 		actor.el.addEventListener(
 			"pointermove",
 			(event) => {
-				if (!actor.dragging) return;
+				if (pointerId !== event.pointerId || !this.isActorVisible(actor.id))
+					return;
 				const dx = event.clientX - actor.lastPointerX;
 				const dy = event.clientY - actor.lastPointerY;
+				if (!actor.dragging) {
+					if (Math.hypot(dx, dy) <= 5) return;
+					startDrag();
+				}
 				if (Math.hypot(dx, dy) > 2) actor.dragMoved = true;
 
 				const targetX = event.clientX - actor.dragOffsetX;
@@ -745,7 +817,8 @@ class BlogOraclePet extends HTMLElement {
 		);
 
 		const release = (event: PointerEvent) => {
-			if (!actor.dragging) return;
+			if (event.pointerId !== pointerId) return;
+			pointerId = null;
 			actor.dragging = false;
 			actor.dragSeconds = 0;
 			actor.el.classList.remove("is-dragging");
@@ -753,6 +826,11 @@ class BlogOraclePet extends HTMLElement {
 				actor.el.releasePointerCapture(event.pointerId);
 			}
 
+			if (event.type !== "pointerup" || !this.isActorVisible(actor.id)) {
+				this.clearPendingTap(actor);
+				this.setDragHover(false);
+				return;
+			}
 			if (!actor.dragMoved) {
 				this.setDragHover(false);
 				this.handleTap(actor);
@@ -779,6 +857,18 @@ class BlogOraclePet extends HTMLElement {
 
 		actor.el.addEventListener("pointerup", release, { signal });
 		actor.el.addEventListener("pointercancel", release, { signal });
+		actor.el.addEventListener("lostpointercapture", release, { signal });
+		if (actor.def.forms) {
+			actor.el.addEventListener(
+				"keydown",
+				(event) => {
+					if (event.key !== "Enter" && event.key !== " ") return;
+					event.preventDefault();
+					if (!event.repeat && pointerId === null) this.handleTap(actor);
+				},
+				{ signal },
+			);
+		}
 	}
 
 	private updatePlayerHoverDuringDrag(
@@ -877,6 +967,8 @@ class BlogOraclePet extends HTMLElement {
 	}
 
 	private stackHeightFor(base: PetActor): number {
+		const form = base.def.forms?.[base.formIndex];
+		if (form) return Math.round(base.displayHeight * form.stackHeightRatio);
 		return base.def.kindStyle === "hover"
 			? Math.round(base.displayHeight * 0.68)
 			: Math.round(base.displayHeight * 0.78);
@@ -937,14 +1029,7 @@ class BlogOraclePet extends HTMLElement {
 			base.scaleX = 1.16;
 			base.scaleY = 0.86;
 			this.showActorEmote(actor, "love", 2.2);
-			this.say(
-				actor.id === "navi"
-					? "高空棱镜视野已锁定 ★"
-					: actor.id === "miku"
-						? "站上最高舞台啦 ♪"
-						: "浮游机顶层承托稳定！",
-				actor.id,
-			);
+			this.say(actor.def.stackLine, actor.id);
 			this.renderPositions();
 			return true;
 		}
@@ -953,6 +1038,32 @@ class BlogOraclePet extends HTMLElement {
 
 	private handleTap(actor: PetActor) {
 		this.idleSeconds = 0;
+		const forms = actor.def.forms;
+		if (forms) {
+			if (actor.tapTimer) {
+				this.clearPendingTap(actor);
+				actor.formIndex = actor.formIndex === 0 ? 1 : 0;
+				const form = forms[actor.formIndex];
+				localStorage.setItem(getFormStorageKey(actor.id), form.id);
+				this.updateActorForm(actor);
+				if (!this.reduced.matches) {
+					actor.scaleX = 1.14;
+					actor.scaleY = 0.86;
+				}
+				this.showActorEmote(actor, "sparkle", 1.1);
+				if (!actor.perchedOnProgress)
+					this.say(`变身！${form.label} ✦`, actor.id);
+				this.drawHumanoid(actor);
+				this.renderPositions();
+			} else {
+				actor.tapTimer = window.setTimeout(() => {
+					actor.tapTimer = 0;
+					this.showActorEmote(actor, "love", 1.4);
+					if (!actor.perchedOnProgress) this.sayActorLine(actor);
+				}, DOUBLE_TAP_MS);
+			}
+			return;
+		}
 
 		if (this.overdrive) {
 			this.overdrive = false;
@@ -1018,11 +1129,36 @@ class BlogOraclePet extends HTMLElement {
 		actor.state = "air";
 		actor.scaleX = 0.84;
 		actor.scaleY = 1.18;
+		this.sayActorLine(actor);
+	}
 
+	private sayActorLine(actor: PetActor) {
 		const pool = actor.def.lines;
 		const line = pool[actor.lineIndex % pool.length];
 		actor.lineIndex += 1;
 		this.say(line, actor.id);
+	}
+
+	private clearPendingTap(actor: PetActor) {
+		window.clearTimeout(actor.tapTimer);
+		actor.tapTimer = 0;
+	}
+
+	private updateActorForm(actor: PetActor) {
+		const { def, el } = actor;
+		const form = def.forms?.[actor.formIndex];
+		if (!form) return;
+		el.dataset.form = form.id;
+		el.title = `${form.label} · 连点两次变身`;
+		el.setAttribute("aria-label", `${def.ariaLabel}（当前：${form.label}）`);
+		el.style.setProperty(
+			"--emote-top",
+			`${def.emoteOffsetDesktop[1] + Math.round(def.desktopSize * form.emoteDrop)}px`,
+		);
+		el.style.setProperty(
+			"--emote-mobile-top",
+			`${def.emoteOffsetMobile[1] + Math.round(def.mobileSize * form.emoteDrop)}px`,
+		);
 	}
 
 	private handleCopy = () => {
@@ -1160,6 +1296,7 @@ class BlogOraclePet extends HTMLElement {
 			const visible = this.isActorVisible(actor.id);
 			actor.el.hidden = !visible;
 			if (!visible) {
+				this.clearPendingTap(actor);
 				actor.dragging = false;
 				actor.carrier = null;
 				if (actor.perchedOnProgress) {
@@ -1567,7 +1704,7 @@ class BlogOraclePet extends HTMLElement {
 		ctx.drawImage(
 			sheet,
 			frameIndex * frameSize,
-			0,
+			actor.formIndex * frameSize,
 			frameSize,
 			frameSize,
 			0,
@@ -1687,7 +1824,10 @@ class BlogOraclePet extends HTMLElement {
 		}
 		const centerX = actor.x + actor.displayWidth / 2;
 		const safeX = Math.max(120, Math.min(window.innerWidth - 120, centerX));
-		const bottomOffset = Math.max(96, actor.displayHeight - actor.y + 18);
+		const formDrop = actor.def.forms?.[actor.formIndex].emoteDrop ?? 0;
+		const bottomOffset =
+			Math.max(96, actor.displayHeight - actor.y + 18) -
+			actor.displayHeight * formDrop;
 		this.hud.style.left = `${Math.round(safeX)}px`;
 		this.hud.style.bottom = `${Math.round(bottomOffset)}px`;
 	}
@@ -1744,9 +1884,13 @@ class BlogOraclePet extends HTMLElement {
 		const actorLeft = actor.x;
 		const actorRight = actor.x + actor.displayWidth;
 		const actorTop = window.innerHeight - 10 + actor.y - actor.displayHeight;
+		const formDrop = actor.def.forms?.[actor.formIndex].emoteDrop ?? 0;
 		const anchorY = Math.max(
 			66,
-			Math.min(window.innerHeight - 54, actorTop + actor.displayHeight * 0.42),
+			Math.min(
+				window.innerHeight - 54,
+				actorTop + actor.displayHeight * (0.42 + formDrop),
+			),
 		);
 
 		const leftRoom = actorLeft - 14;
