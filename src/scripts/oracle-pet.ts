@@ -184,6 +184,7 @@ const PET_DEFINITIONS: PetDefinition[] = [
 		stackLine: "这儿视野真不错！",
 		lines: [
 			"我叫利姆鲁，今天也来这里散散步！",
+			"坐下来把玩会儿随身的直刀，刀光还挺亮吧 ✦",
 			"人形和史莱姆，想看哪个就连续点我两下。",
 			"把我拖到音乐进度条上，一起听听看吧 ♪",
 		],
@@ -1193,7 +1194,9 @@ class BlogOraclePet extends HTMLElement {
 				this.say(
 					speaker === "miku"
 						? "代码信号捕获 ♪ 全息合成器伴奏启动！"
-						: "代码信号已捕获 · 写入棱镜缓存！",
+						: speaker === "rimuru"
+							? "代码信号捕获 ✦ 拔刀替你守住剪贴板！"
+							: "代码信号已捕获 · 写入棱镜缓存！",
 					speaker,
 				);
 			}
